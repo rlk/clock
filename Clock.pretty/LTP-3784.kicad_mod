@@ -257,4 +257,15 @@
 		(remove_unused_layers no)
 		(uuid "c876776c-0355-48e3-8756-c9484aa4dc7c")
 	)
+	(model "${KIPRJMOD}/etc/LTP-3784.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 90)
+		)
+	)
 )
