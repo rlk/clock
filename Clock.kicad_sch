@@ -4641,10 +4641,6 @@
 		(uuid "6a75e138-3b11-4001-a267-377d8abd3e40")
 	)
 	(no_connect
-		(at 76.2 33.02)
-		(uuid "8e669799-d8ce-4c37-9bd7-25066b6f02f7")
-	)
-	(no_connect
 		(at 40.64 33.02)
 		(uuid "a0e3521a-779b-4ea7-88cc-7c79c8c4e746")
 	)
@@ -4667,10 +4663,6 @@
 	(no_connect
 		(at 48.26 63.5)
 		(uuid "f88b70c7-e833-48bd-abc4-7cc53dbbc712")
-	)
-	(no_connect
-		(at 81.28 33.02)
-		(uuid "fb906180-e3e0-4a32-a599-a55bf49f8d90")
 	)
 	(wire
 		(pts
@@ -5391,16 +5383,6 @@
 			(type default)
 		)
 		(uuid "423d021c-186b-4bd1-b195-c271641780df")
-	)
-	(wire
-		(pts
-			(xy 76.2 30.48) (xy 76.2 33.02)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "42961d2e-2305-4627-9474-7a906a9dd896")
 	)
 	(wire
 		(pts
@@ -7001,16 +6983,6 @@
 			(type default)
 		)
 		(uuid "b3b93b9b-3a96-414a-9bfd-3aab6bab11a4")
-	)
-	(wire
-		(pts
-			(xy 81.28 30.48) (xy 81.28 33.02)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b7341ace-a024-4a65-9058-e306abf67652")
 	)
 	(wire
 		(pts
@@ -9955,6 +9927,72 @@
 		)
 	)
 	(symbol
+		(lib_id "power:GND")
+		(at 81.28 30.48 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "7d287c12-4167-4c84-9696-20b4f3e92198")
+		(property "Reference" "#PWR08"
+			(at 81.28 36.83 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 81.28 35.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 81.28 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 81.28 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 81.28 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "9b9ac3da-957c-4c70-88b1-dba64ff67b30")
+		)
+		(instances
+			(project "Clock"
+				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
+					(reference "#PWR08")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:C")
 		(at 69.85 140.97 0)
 		(unit 1)
@@ -10134,6 +10172,72 @@
 			(project ""
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "D2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 76.2 30.48 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "88cb68cd-6495-4f8c-910e-21cccf6da214")
+		(property "Reference" "#PWR03"
+			(at 76.2 36.83 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 76.2 35.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 76.2 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 76.2 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 76.2 30.48 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "597c9079-648b-4447-8b8a-12c8f32ecfe8")
+		)
+		(instances
+			(project "Clock"
+				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
+					(reference "#PWR03")
 					(unit 1)
 				)
 			)
