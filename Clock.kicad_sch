@@ -10913,7 +10913,7 @@
 				)
 			)
 		)
-		(property "Value" "MAX6954AAX"
+		(property "Value" "MAX6954"
 			(at 117.094 143.002 90)
 			(effects
 				(font
@@ -11160,7 +11160,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 			(at 141.732 175.26 90)
 			(effects
 				(font
