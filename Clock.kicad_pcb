@@ -1385,7 +1385,7 @@
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal with elongated pad for handsoldering. (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing), generated with kicad-footprint-generator")
 		(tags "capacitor handsolder")
 		(property "Reference" "C3"
-			(at 3.556 0 0)
+			(at 2.794 0 0)
 			(layer "F.SilkS")
 			(uuid "f9aa8896-36cf-4695-87d7-a547c24f539d")
 			(effects
@@ -1393,6 +1393,7 @@
 					(size 1 1)
 					(thickness 0.15)
 				)
+				(justify right)
 			)
 		)
 		(property "Value" "22pF"
@@ -1432,10 +1433,10 @@
 				)
 			)
 		)
-		(property "Description" "Unpolarized capacitor"
-			(at 0 0 180)
+		(property "Description" "COSC"
+			(at 8.89 1.27 180)
 			(unlocked yes)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(hide yes)
 			(uuid "503051da-55fd-424f-9697-5cd2bccb2df9")
 			(effects
@@ -1594,7 +1595,7 @@
 	(footprint "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"
 		(layer "F.Cu")
 		(uuid "4f318de1-1deb-432e-a7d0-ca343702a811")
-		(at 151 107.5)
+		(at 150 107.5)
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC_7351 nominal with elongated pad for handsoldering. (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
 		(tags "resistor handsolder")
 		(property "Reference" "R4"
@@ -2474,10 +2475,10 @@
 				)
 			)
 		)
-		(property "Value" "MAX6954AAX"
-			(at -1.905 0 0)
+		(property "Value" "MAX6954"
+			(at 6.858 0 0)
 			(unlocked yes)
-			(layer "F.Fab")
+			(layer "F.SilkS")
 			(uuid "a27ff24e-23eb-4786-a14d-3e7899347f54")
 			(effects
 				(font
@@ -4889,7 +4890,7 @@
 		(descr "JST PH series connector, S2B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf), generated with kicad-footprint-generator")
 		(tags "connector JST PH top entry")
 		(property "Reference" "J8"
-			(at 1 2.63 0)
+			(at -0.905 2.63 0)
 			(layer "B.SilkS")
 			(uuid "28dfa152-3c37-4911-b079-599dc49600ff")
 			(effects
@@ -5862,7 +5863,7 @@
 		(descr "JST PH series connector, S4B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf), generated with kicad-footprint-generator")
 		(tags "connector JST PH top entry")
 		(property "Reference" "J6"
-			(at 3 2.63 0)
+			(at 6.81 2.667 0)
 			(layer "B.SilkS")
 			(uuid "ee778e43-948b-4f39-94c6-a6adb480ecf6")
 			(effects
@@ -6408,7 +6409,7 @@
 		(descr "JST PH series connector, S2B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf), generated with kicad-footprint-generator")
 		(tags "connector JST PH top entry")
 		(property "Reference" "J7"
-			(at 1 2.63 0)
+			(at 2.905 2.63 0)
 			(layer "B.SilkS")
 			(uuid "75ad2747-1169-4d2e-98da-b10bb5165edd")
 			(effects
@@ -8279,7 +8280,7 @@
 		(descr "JST PH series connector, S4B-PH-K (http://www.jst-mfg.com/product/pdf/eng/ePH.pdf), generated with kicad-footprint-generator")
 		(tags "connector JST PH top entry")
 		(property "Reference" "J5"
-			(at 3 2.63 360)
+			(at -0.81 2.593 360)
 			(layer "B.SilkS")
 			(uuid "b9fe70cb-cedc-4525-b0ca-7c5d4ab2d717")
 			(effects
@@ -8839,6 +8840,150 @@
 		(fill none)
 		(layer "Edge.Cuts")
 		(uuid "843bfdae-f287-4d64-bc36-a2ecbc2464f9")
+	)
+	(gr_text "GND"
+		(at 120.142 94.266 0)
+		(layer "F.SilkS")
+		(uuid "51155068-094b-4517-8b19-3f2db86cdf52")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify right)
+		)
+	)
+	(gr_text "DOUT"
+		(at 159.258 105.045 0)
+		(layer "F.SilkS")
+		(uuid "51c56bc8-46e1-4400-8ec7-47610ea8f096")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+	)
+	(gr_text "V+"
+		(at 120.142 96.266 0)
+		(layer "F.SilkS")
+		(uuid "86e579a5-71b7-4168-919a-44e9c2926a13")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify right)
+		)
+	)
+	(gr_text "CLK"
+		(at 159.258 103.045 0)
+		(layer "F.SilkS")
+		(uuid "89ffa863-a0ae-4d37-95ac-4cc801336965")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+	)
+	(gr_text "~{CS}"
+		(at 120.142 105.045 0)
+		(layer "F.SilkS")
+		(uuid "a7e8bc95-61b9-4313-846c-6d4c73c59124")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify right)
+		)
+	)
+	(gr_text "GND"
+		(at 159.258 96.266 0)
+		(layer "F.SilkS")
+		(uuid "c15fc5cf-c80b-4994-a84a-a11baf1dc9d1")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+	)
+	(gr_text "CLK"
+		(at 120.108 109.045 0)
+		(layer "F.SilkS")
+		(uuid "d13e29ef-b739-4551-a49a-fcad5d776d87")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify right)
+		)
+	)
+	(gr_text "DIN"
+		(at 120.142 107.045 0)
+		(layer "F.SilkS")
+		(uuid "d43a0048-ca1b-4844-903d-e0eb42195343")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify right)
+		)
+	)
+	(gr_text "OSCOUT"
+		(at 159.258 109.045 0)
+		(layer "F.SilkS")
+		(uuid "d52315a4-23e5-48e6-a61b-6fe42f1ed4d6")
+		(effects
+			(font
+				(size 1 0.889)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+	)
+	(gr_text "OSC"
+		(at 120.142 103.045 0)
+		(layer "F.SilkS")
+		(uuid "e1cb9e4d-2c11-4c69-a60c-66509de01fa5")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify right)
+		)
+	)
+	(gr_text "~{CS}"
+		(at 159.258 107.045 0)
+		(layer "F.SilkS")
+		(uuid "e76f6adf-cb37-4125-a620-c9b394f25f44")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
+	)
+	(gr_text "V+"
+		(at 159.258 94.266 0)
+		(layer "F.SilkS")
+		(uuid "e85d5723-63a1-475a-aaa1-c4248ceeea78")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left)
+		)
 	)
 	(segment
 		(start 92.075 56.515)
@@ -11161,7 +11306,7 @@
 		(uuid "e9ccb8db-ee91-4ee3-8635-411916a76dc0")
 	)
 	(via
-		(at 150 109.855)
+		(at 149 109.855)
 		(size 0.6)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
@@ -11169,8 +11314,8 @@
 		(uuid "cb8d92b8-674b-4a1d-8961-61cf1dddcd7a")
 	)
 	(segment
-		(start 150 109.855)
-		(end 150 107.5)
+		(start 149 109.855)
+		(end 149 107.5)
 		(width 0.2)
 		(layer "B.Cu")
 		(net 27)
@@ -12409,8 +12554,8 @@
 		(uuid "6d2fe95f-f301-4e61-8d80-8f0085082eb7")
 	)
 	(segment
-		(start 152 107.5)
-		(end 152 105.8)
+		(start 151 107.5)
+		(end 151 105.8)
 		(width 0.2)
 		(layer "F.Cu")
 		(net 71)
@@ -12481,7 +12626,7 @@
 		(uuid "47eef59a-7a4d-4a5b-a836-35c74b815bbf")
 	)
 	(via
-		(at 152 105.8)
+		(at 151 105.8)
 		(size 0.6)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
