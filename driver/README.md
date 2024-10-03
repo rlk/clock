@@ -1,2 +1,0 @@
-# Unnecessarily Elaborate Clock
-
