@@ -1585,7 +1585,7 @@
 			)
 		)
 	)
-	(footprint "Clock:MAX6954AAX"
+	(footprint "driver:MAX6954AAX"
 		(layer "F.Cu")
 		(uuid "c9bdd96c-2783-4898-9696-4e64eae0158b")
 		(at 139.7 101.6 90)
@@ -1613,7 +1613,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:MAX6954AAX"
+		(property "Footprint" "driver:MAX6954AAX"
 			(at 0 -5.4 90)
 			(unlocked yes)
 			(layer "F.Fab")

@@ -5,7 +5,7 @@
 	(uuid "6a5ec8bf-b91a-49e9-a65f-bc392dfa064e")
 	(paper "USLegal")
 	(lib_symbols
-		(symbol "Clock:MAX6954AAX"
+		(symbol "driver:MAX6954AAX"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -25,7 +25,7 @@
 					)
 				)
 			)
-			(property "Footprint" "Clock:MAX6954AAX"
+			(property "Footprint" "driver:MAX6954AAX"
 				(at 9.906 7.62 0)
 				(effects
 					(font
@@ -3765,7 +3765,7 @@
 			(uuid "e3cfcd07-0e87-4471-9306-8c3bb9fd6aac")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "R3")
 					(unit 1)
@@ -3833,7 +3833,7 @@
 			(uuid "f6289dd6-54ba-4a64-bcb3-911e08e6d398")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "C2")
 					(unit 1)
@@ -3899,7 +3899,7 @@
 			(uuid "340d691c-feb1-4cba-8263-8bafe8bacd8a")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "#PWR05")
 					(unit 1)
@@ -3968,7 +3968,7 @@
 			(uuid "80632103-f948-4bb0-be4a-b85fa4fd29fe")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "R2")
 					(unit 1)
@@ -4295,7 +4295,7 @@
 			(uuid "6fa1f0c8-dc8e-44a6-8994-d2662964d9b5")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "#PWR06")
 					(unit 1)
@@ -4439,7 +4439,7 @@
 			(uuid "5a439bde-69ca-4e70-97bf-8a3ab27c8a67")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "C1")
 					(unit 1)
@@ -4574,7 +4574,7 @@
 			(uuid "83a52ea4-bcf3-48bf-a549-9167562a9933")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "R1")
 					(unit 1)
@@ -4640,7 +4640,7 @@
 			(uuid "b107c3e8-1735-4492-8ca3-fbd15144a0ed")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "#PWR04")
 					(unit 1)
@@ -4756,7 +4756,7 @@
 			(uuid "955932c8-621b-44f5-b26a-1df0400a9e99")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "J1")
 					(unit 1)
@@ -4835,7 +4835,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Clock:MAX6954AAX")
+		(lib_id "driver:MAX6954AAX")
 		(at 95.25 151.13 90)
 		(unit 1)
 		(exclude_from_sim no)
@@ -4859,7 +4859,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:MAX6954AAX"
+		(property "Footprint" "driver:MAX6954AAX"
 			(at 87.63 141.224 0)
 			(effects
 				(font
@@ -5198,7 +5198,7 @@
 			(uuid "4f0ddf7e-0ddb-45a6-b4f7-ef460c89a00b")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "#PWR02")
 					(unit 1)
@@ -5264,7 +5264,7 @@
 			(uuid "057f66bc-9152-4bed-8142-4448ffc32174")
 		)
 		(instances
-			(project "Clock"
+			(project "driver"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "#PWR07")
 					(unit 1)
