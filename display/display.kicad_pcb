@@ -158,7 +158,7 @@
 	(net 37 "unconnected-(J4-Pin_2-Pad2)")
 	(net 38 "unconnected-(J4-Pin_3-Pad3)")
 	(net 39 "GND")
-	(footprint "Clock:LTP-3784"
+	(footprint "display:LTP-3784"
 		(layer "F.Cu")
 		(uuid "3343ee23-60b4-490f-915e-45c8fe153527")
 		(at 127 55.88 90)
@@ -186,7 +186,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 0 -7.35 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -485,7 +485,7 @@
 			)
 		)
 	)
-	(footprint "Clock:LTP-3784"
+	(footprint "display:LTP-3784"
 		(layer "F.Cu")
 		(uuid "53d90fc2-4089-4a25-968c-6ef1d1ead375")
 		(at 177.8 55.88 90)
@@ -513,7 +513,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 0 -7.35 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -812,7 +812,7 @@
 			)
 		)
 	)
-	(footprint "Clock:LTP-3784"
+	(footprint "display:LTP-3784"
 		(layer "F.Cu")
 		(uuid "bd0de1a4-2914-4a70-aade-d034c078d69a")
 		(at 152.4 55.88 90)
@@ -840,7 +840,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 0 -7.35 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -1139,7 +1139,7 @@
 			)
 		)
 	)
-	(footprint "Clock:LTP-3784"
+	(footprint "display:LTP-3784"
 		(layer "F.Cu")
 		(uuid "ea208e9d-3e34-4a5f-bec9-c202313462b1")
 		(at 101.6 55.88 90)
@@ -1167,7 +1167,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 0 -7.35 90)
 			(unlocked yes)
 			(layer "F.Fab")

@@ -22,7 +22,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 13.97 8.636 0)
 			(effects
 				(font
@@ -922,7 +922,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:MAX6954AAX"
+		(property "Footprint" "display:MAX6954AAX"
 			(at 9.906 7.62 0)
 			(effects
 				(font

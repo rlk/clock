@@ -5,7 +5,7 @@
 	(uuid "6a5ec8bf-b91a-49e9-a65f-bc392dfa064e")
 	(paper "USLegal")
 	(lib_symbols
-		(symbol "Clock:LTP-3784"
+		(symbol "display:LTP-3784"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -25,7 +25,7 @@
 					)
 				)
 			)
-			(property "Footprint" "Clock:LTP-3784"
+			(property "Footprint" "display:LTP-3784"
 				(at 13.97 8.636 0)
 				(effects
 					(font
@@ -5449,7 +5449,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Clock:LTP-3784")
+		(lib_id "display:LTP-3784")
 		(at 106.68 69.85 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -5474,7 +5474,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 120.65 61.214 0)
 			(effects
 				(font
@@ -5622,7 +5622,7 @@
 			(uuid "9b9ac3da-957c-4c70-88b1-dba64ff67b30")
 		)
 		(instances
-			(project "Clock"
+			(project "display"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "#PWR08")
 					(unit 1)
@@ -5631,7 +5631,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Clock:LTP-3784")
+		(lib_id "display:LTP-3784")
 		(at 162.56 69.85 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -5656,7 +5656,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 176.53 61.214 0)
 			(effects
 				(font
@@ -5804,7 +5804,7 @@
 			(uuid "597c9079-648b-4447-8b8a-12c8f32ecfe8")
 		)
 		(instances
-			(project "Clock"
+			(project "display"
 				(path "/6a5ec8bf-b91a-49e9-a65f-bc392dfa064e"
 					(reference "#PWR03")
 					(unit 1)
@@ -5930,7 +5930,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Clock:LTP-3784")
+		(lib_id "display:LTP-3784")
 		(at 274.32 69.85 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -5955,7 +5955,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 288.29 61.214 0)
 			(effects
 				(font
@@ -6046,7 +6046,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Clock:LTP-3784")
+		(lib_id "display:LTP-3784")
 		(at 218.44 69.85 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -6071,7 +6071,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Clock:LTP-3784"
+		(property "Footprint" "display:LTP-3784"
 			(at 232.41 61.214 0)
 			(effects
 				(font
