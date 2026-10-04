@@ -40,5 +40,7 @@ pico_set_program_version(clock "0.1")
 pico_enable_stdio_uart(clock 1)
 pico_enable_stdio_usb(clock 1)
 
+pico_generate_pio_header(clock ${CMAKE_CURRENT_LIST_DIR}/parallel.pio)
+
 target_include_directories(clock PRIVATE ${CMAKE_CURRENT_LIST_DIR})
-target_link_libraries(clock pico_stdlib hardware_spi)
+target_link_libraries(clock pico_stdlib hardware_pio)
