@@ -252,7 +252,7 @@ bool init()
     sm = pio_claim_unused_sm(pio0, true);
 
     uint offset = pio_add_program(pio0, &parallel_program);
-    float mhz = (float)clock_get_hz(clk_sys) / 1000000.0f;
+    float mhz = 0.5f * (float)clock_get_hz(clk_sys) / 1000000.0f;
 
     parallel_program_init(pio0, sm, offset, mhz, D0_PIN, CS_PIN, CLK_PIN);
 
