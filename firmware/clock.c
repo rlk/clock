@@ -82,22 +82,25 @@ static repeating_timer_t tick_timer;
 
 void pio_put()
 {
-    uint32_t data[BITS];
+    uint32_t data[ARGS][BITS];
+
+    memset(data, 0, sizeof(data));
 
     for (int i = 0; i < commands; i++)
     {
-        memset(data, 0, sizeof(data));
-
         for (int b = 0; b < BITS; b++)
         {
             for (int d = 0; d < MAXD; d++)
             {
-                data[BITS - b - 1] |= ((command[d][i] >> b) & 1) << d;
+                data[i][BITS - b - 1] |= ((command[d][i] >> b) & 1) << d;
             }
         }
+    }
+    for (int i = 0; i < commands; i++)
+    {
         for (int b = 0; b < BITS; b++)
         {
-            pio_sm_put_blocking(pio0, sm, data[b]);
+            pio_sm_put_blocking(pio0, sm, data[i][b]);
         }
     }
 }
