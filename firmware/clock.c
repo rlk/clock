@@ -11,22 +11,31 @@
 
 #include "parallel.pio.h"
 
-// PIN 0 is UART0 TX
-// PIN 1 is UART0 RX
-#define D0_PIN 2
-#define D1_PIN 3
-#define D2_PIN 4
-#define D3_PIN 5
-#define D4_PIN 6
-#define D5_PIN 7
-#define D6_PIN 8
-#define D7_PIN 9
-#define D8_PIN 10
-#define D9_PIN 11
-#define DA_PIN 12
-#define DB_PIN 13
-#define CS_PIN 14
-#define CLK_PIN 15
+#define DEVICES 12 // number of display devices
+#define DIGITS 8   // number of digits per device
+#define ROWS 3     // number of digit rows
+#define COLS 32    // number of digit columns
+#define BITS 16    // number of bits per command
+#define MAXC 16    // maximum number of commands
+
+#define TX0_PIN 2
+#define TX1_PIN 3
+#define TX2_PIN 4
+#define TX3_PIN 5
+#define TX4_PIN 6
+#define TX5_PIN 7
+#define TX6_PIN 8
+#define TX7_PIN 9
+#define TX8_PIN 10
+#define TX9_PIN 11
+#define TXA_PIN 12
+#define TXB_PIN 13
+#define CS0_PIN 14
+#define CS1_PIN 15
+#define CS2_PIN 16
+#define CK0_PIN 17
+#define CK1_PIN 18
+#define CK2_PIN 19
 #define LED_PIN PICO_DEFAULT_LED_PIN
 
 #define TICK_DELAY 100000 // tick delay in microseconds
@@ -47,31 +56,23 @@ struct state
     unsigned int intensity : 4;
 };
 
-#define DIGITS 8 // digits per display
-#define BITS 16  // bits per word
-#define ROWS 3   // number of display rows
-#define COLS 32  // number of display columns
-#define MAXD 12  // number of data lines
-#define ARGS 16  // number of output words
-
 static const struct map bufmap[] = {
-    {D0_PIN, 0, 0},
-    {D1_PIN, 0, 8},
-    {D2_PIN, 0, 16},
-    {D3_PIN, 0, 24},
-    {D4_PIN, 1, 0},
-    {D5_PIN, 1, 8},
-    {D6_PIN, 1, 16},
-    {D7_PIN, 1, 24},
-    {D8_PIN, 2, 0},
-    {D9_PIN, 2, 8},
-    {DA_PIN, 2, 16},
-    {DB_PIN, 2, 24},
+    {TX0_PIN, 0, 0},
+    {TX1_PIN, 0, 8},
+    {TX2_PIN, 0, 16},
+    {TX3_PIN, 0, 24},
+    {TX4_PIN, 1, 0},
+    {TX5_PIN, 1, 8},
+    {TX6_PIN, 1, 16},
+    {TX7_PIN, 1, 24},
+    {TX8_PIN, 2, 0},
+    {TX9_PIN, 2, 8},
+    {TXA_PIN, 2, 16},
+    {TXB_PIN, 2, 24},
 };
 
 static struct state buffer[ROWS][COLS];
-
-static uint16_t command[MAXD][ARGS];
+static uint16_t command[DEVICES][MAXC];
 static int commands;
 
 static uint sm;
@@ -82,7 +83,7 @@ static repeating_timer_t tick_timer;
 
 void pio_put()
 {
-    uint32_t data[ARGS][BITS];
+    uint32_t data[MAXC][BITS];
 
     memset(data, 0, sizeof(data));
 
@@ -90,7 +91,7 @@ void pio_put()
     {
         for (int b = 0; b < BITS; b++)
         {
-            for (int d = 0; d < MAXD; d++)
+            for (int d = 0; d < DEVICES; d++)
             {
                 data[i][BITS - b - 1] |= ((command[d][i] >> b) & 1) << d;
             }
@@ -122,7 +123,7 @@ bool tick(repeating_timer_t *timer)
     }
     counter += 1;
 
-    for (int d = 0; d < MAXD; d++)
+    for (int d = 0; d < DEVICES; d++)
     {
         int n = 0;
 
@@ -156,22 +157,26 @@ bool init()
     uint offset = pio_add_program(pio0, &parallel_program);
     float mhz = 0.5f * (float)clock_get_hz(clk_sys) / 1000000.0f;
 
-    parallel_program_init(pio0, sm, offset, mhz, D0_PIN, CS_PIN, CLK_PIN);
+    parallel_program_init(pio0, sm, offset, mhz, TX0_PIN, CS0_PIN, CK0_PIN);
 
-    bi_decl(bi_1pin_with_name(D0_PIN, "D0"));
-    bi_decl(bi_1pin_with_name(D1_PIN, "D1"));
-    bi_decl(bi_1pin_with_name(D2_PIN, "D2"));
-    bi_decl(bi_1pin_with_name(D3_PIN, "D3"));
-    bi_decl(bi_1pin_with_name(D4_PIN, "D4"));
-    bi_decl(bi_1pin_with_name(D5_PIN, "D5"));
-    bi_decl(bi_1pin_with_name(D6_PIN, "D6"));
-    bi_decl(bi_1pin_with_name(D7_PIN, "D7"));
-    bi_decl(bi_1pin_with_name(D8_PIN, "D8"));
-    bi_decl(bi_1pin_with_name(D9_PIN, "D9"));
-    bi_decl(bi_1pin_with_name(DA_PIN, "DA"));
-    bi_decl(bi_1pin_with_name(DB_PIN, "DB"));
-    bi_decl(bi_1pin_with_name(CS_PIN, "CS"));
-    bi_decl(bi_1pin_with_name(CLK_PIN, "CLK"));
+    bi_decl(bi_1pin_with_name(TX0_PIN, "TX0"));
+    bi_decl(bi_1pin_with_name(TX1_PIN, "TX1"));
+    bi_decl(bi_1pin_with_name(TX2_PIN, "TX2"));
+    bi_decl(bi_1pin_with_name(TX3_PIN, "TX3"));
+    bi_decl(bi_1pin_with_name(TX4_PIN, "TX4"));
+    bi_decl(bi_1pin_with_name(TX5_PIN, "TX5"));
+    bi_decl(bi_1pin_with_name(TX6_PIN, "TX6"));
+    bi_decl(bi_1pin_with_name(TX7_PIN, "TX7"));
+    bi_decl(bi_1pin_with_name(TX8_PIN, "TX8"));
+    bi_decl(bi_1pin_with_name(TX9_PIN, "TX9"));
+    bi_decl(bi_1pin_with_name(TXA_PIN, "TXA"));
+    bi_decl(bi_1pin_with_name(TXB_PIN, "TXB"));
+    bi_decl(bi_1pin_with_name(CS0_PIN, "CS0"));
+    bi_decl(bi_1pin_with_name(CS1_PIN, "CS1"));
+    bi_decl(bi_1pin_with_name(CS2_PIN, "CS2"));
+    bi_decl(bi_1pin_with_name(CK0_PIN, "CK0"));
+    bi_decl(bi_1pin_with_name(CK1_PIN, "CK1"));
+    bi_decl(bi_1pin_with_name(CK2_PIN, "CK2"));
     bi_decl(bi_1pin_with_name(LED_PIN, "LED"));
 
     add_repeating_timer_us(-TICK_DELAY, tick, NULL, &tick_timer);

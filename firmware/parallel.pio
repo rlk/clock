@@ -1,19 +1,15 @@
 .program parallel
 
 ; This program clocks 12 separate 16-bit words to 12 data lines in parallel.
-; It pulls 16 items from the FIFO, each a 1-bit slice of the 12 outputs.
+; It pulls 16 entries from the FIFO, each a 1-bit slice of the 12 outputs.
+; CS and CL are each mirrored across 3 pins for flexible connection.
 
-; Pin Mapping:
-; - OUT pins:     GPIO 2..13 = D0..DB
-; - SET pins:     GPIO 14    = CS
-; - Side set pin: GPIO 15    = CLK
-
-.side_set 1
+.side_set 3
 
 .wrap_target
-    ; Idle state. Data low, CS high, CLK low.
+    ; Idle state. Data low, CS high, CL low.
     mov pins, null side 0
-    set pins, 1    side 0
+    set pins, 7    side 0
 
     ; Load loop count in X.
     set x, 15      side 0
@@ -22,44 +18,48 @@ loop:
     ; Await the next 12-bit slice.
     pull block     side 0
 
-    ; Begin the transmission. CS low, CLK low.
+    ; Begin the transmission. CS low, CL low.
     set pins, 0    side 0
 
-    ; Set the data pins. CS low, CLK low.
+    ; Set the data pins. CS low, CL low.
     out pins, 12   side 0
 
-    ; Clock the data. CS low, CLK high. Loop until X decrements to 0.
-    jmp x-- loop   side 1
+    ; Clock the data. CS low, CL high. Loop until X decrements to 0.
+    jmp x-- loop   side 7
 .wrap
 
 % c-sdk {
-static inline void parallel_program_init(PIO pio, uint sm, uint offset, float clkdiv, uint d0_pin, uint cs_pin, uint clk_pin) {
-    pio_gpio_init(pio, d0_pin + 0);
-    pio_gpio_init(pio, d0_pin + 1);
-    pio_gpio_init(pio, d0_pin + 2);
-    pio_gpio_init(pio, d0_pin + 3);
-    pio_gpio_init(pio, d0_pin + 4);
-    pio_gpio_init(pio, d0_pin + 5);
-    pio_gpio_init(pio, d0_pin + 6);
-    pio_gpio_init(pio, d0_pin + 7);
-    pio_gpio_init(pio, d0_pin + 8);
-    pio_gpio_init(pio, d0_pin + 9);
-    pio_gpio_init(pio, d0_pin + 10);
-    pio_gpio_init(pio, d0_pin + 11);
-    pio_gpio_init(pio, cs_pin);
-    pio_gpio_init(pio, clk_pin);
+static inline void parallel_program_init(PIO pio, uint sm, uint offset, float clkdiv, uint tx_pin, uint cs_pin, uint ck_pin) {
+    pio_gpio_init(pio, tx_pin + 0);
+    pio_gpio_init(pio, tx_pin + 1);
+    pio_gpio_init(pio, tx_pin + 2);
+    pio_gpio_init(pio, tx_pin + 3);
+    pio_gpio_init(pio, tx_pin + 4);
+    pio_gpio_init(pio, tx_pin + 5);
+    pio_gpio_init(pio, tx_pin + 6);
+    pio_gpio_init(pio, tx_pin + 7);
+    pio_gpio_init(pio, tx_pin + 8);
+    pio_gpio_init(pio, tx_pin + 9);
+    pio_gpio_init(pio, tx_pin + 10);
+    pio_gpio_init(pio, tx_pin + 11);
+    pio_gpio_init(pio, cs_pin + 0);
+    pio_gpio_init(pio, cs_pin + 1);
+    pio_gpio_init(pio, cs_pin + 2);
+    pio_gpio_init(pio, ck_pin + 0);
+    pio_gpio_init(pio, ck_pin + 1);
+    pio_gpio_init(pio, ck_pin + 2);
 
-    pio_sm_set_consecutive_pindirs(pio, sm, d0_pin, 12, true);
-    pio_sm_set_consecutive_pindirs(pio, sm, cs_pin, 1, true);
-    pio_sm_set_consecutive_pindirs(pio, sm, clk_pin, 1, true);
+    pio_sm_set_consecutive_pindirs(pio, sm, tx_pin, 12, true);
+    pio_sm_set_consecutive_pindirs(pio, sm, cs_pin, 3, true);
+    pio_sm_set_consecutive_pindirs(pio, sm, ck_pin, 3, true);
 
     pio_sm_config c = parallel_program_get_default_config(offset);
 
-    sm_config_set_out_pins(&c, d0_pin, 12);
-    sm_config_set_set_pins(&c, cs_pin, 1);
+    sm_config_set_out_pins(&c, tx_pin, 12);
+    sm_config_set_set_pins(&c, cs_pin, 3);
 
-    sm_config_set_sideset(&c, 1, false, false);
-    sm_config_set_sideset_pins(&c, clk_pin);
+    sm_config_set_sideset(&c, 3, false, false);
+    sm_config_set_sideset_pins(&c, ck_pin);
 
     sm_config_set_clkdiv(&c, clkdiv);
 
