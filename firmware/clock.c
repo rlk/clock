@@ -37,11 +37,11 @@
 #define CK0_PIN 17  // clock 0
 #define CK1_PIN 18  // clock 1
 #define CK2_PIN 19  // clock 2
-#define SELA_PIN 20 // select rotary encoder A
-#define SELB_PIN 21 // select rotary encoder B
+#define ADJA_PIN 20 // adjust rotary encoder
+#define ADJB_PIN 21 // adjust rotary encoder
 #define SWCH_PIN 22 // run / set switch
-#define ADJA_PIN 26 // adjust rotary encoder A
-#define ADJB_PIN 27 // adjust rotary encoder B
+#define SELA_PIN 26 // select rotary encoder
+#define SELB_PIN 27 // select rotary encoder
 
 #define TICK_DELAY 100000   // tick delay in microseconds
 #define DEBOUNCE_DELAY 5000 // debounce delay in microseconds
@@ -86,6 +86,12 @@ static uint sm;
 
 static repeating_timer_t tick_timer;
 
+static bool swch;
+static bool sela;
+static bool selb;
+static bool adja;
+static bool adjb;
+
 //------------------------------------------------------------------------------
 
 void pio_put()
@@ -114,7 +120,6 @@ void pio_put()
 }
 
 static int counter = 0;
-static bool toggle = false;
 
 bool tick(repeating_timer_t *timer)
 {
@@ -129,7 +134,7 @@ bool tick(repeating_timer_t *timer)
             buffer[r][c].intensity = 3;
         }
     }
-    counter = toggle ? counter - 1 : counter + 1;
+    counter = swch ? counter - 1 : counter + 1;
 
     for (int d = 0; d < DEVICES; d++)
     {
@@ -156,50 +161,157 @@ bool tick(repeating_timer_t *timer)
 
 //------------------------------------------------------------------------------
 
+static const int encoder[4][4] = {
+    {+0, +1, -1, +0},
+    {-1, +0, +0, +1},
+    {+1, +0, +0, -1},
+    {+0, -1, +1, +0},
+};
+
+static int select_state = 3;
+static int select_count = 0;
+static int select_prev = 0;
+static int select_value = 0;
+
+static int adjust_state = 0;
+static int adjust_count = 0;
+static int adjust_prev = 0;
+static int adjust_value = 0;
+
+static void select_step(int value)
+{
+    select_value += value;
+    printf("select %d\n", select_value);
+}
+
+static void adjust_step(int value)
+{
+    adjust_value += value;
+    printf("adjust %d\n", adjust_value);
+}
+
+static void select_event(int state)
+{
+    select_count += encoder[select_state][state];
+    select_state = state;
+
+    if (select_state == 3)
+    {
+        if (select_count > select_prev)
+        {
+            select_step(+1);
+            select_prev = select_count;
+        }
+        if (select_count < select_prev)
+        {
+            select_step(-1);
+            select_prev = select_count;
+        }
+    }
+}
+
+static void adjust_event(int state)
+{
+    adjust_count += encoder[adjust_state][state];
+    adjust_state = state;
+
+    if (adjust_state == 3)
+    {
+        if (adjust_count > adjust_prev)
+        {
+            adjust_step(+1);
+            adjust_prev = adjust_count;
+        }
+        if (adjust_count < adjust_prev)
+        {
+            adjust_step(-1);
+            adjust_prev = adjust_count;
+        }
+    }
+}
+
+//------------------------------------------------------------------------------
+
 #define GPIO_IRQ_EDGE (GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL)
 
-int64_t swch_irq_enable_callback(alarm_id_t id, void *data)
+static int64_t swch_irq_enable(alarm_id_t id, void *data)
 {
     gpio_set_irq_enabled(SWCH_PIN, GPIO_IRQ_EDGE, true);
     return 0;
 }
 
-int64_t sela_irq_enable_callback(alarm_id_t id, void *data)
+static int64_t sela_irq_enable(alarm_id_t id, void *data)
 {
     gpio_set_irq_enabled(SELA_PIN, GPIO_IRQ_EDGE, true);
     return 0;
 }
 
-int64_t selb_irq_enable_callback(alarm_id_t id, void *data)
+static int64_t selb_irq_enable(alarm_id_t id, void *data)
 {
     gpio_set_irq_enabled(SELB_PIN, GPIO_IRQ_EDGE, true);
     return 0;
 }
 
-int64_t adja_irq_enable_callback(alarm_id_t id, void *data)
+static int64_t adja_irq_enable(alarm_id_t id, void *data)
 {
     gpio_set_irq_enabled(ADJA_PIN, GPIO_IRQ_EDGE, true);
     return 0;
 }
 
-int64_t adjb_irq_enable_callback(alarm_id_t id, void *data)
+static int64_t adjb_irq_enable(alarm_id_t id, void *data)
 {
     gpio_set_irq_enabled(ADJB_PIN, GPIO_IRQ_EDGE, true);
     return 0;
 }
 
-void gpio_irq(uint gpio, uint32_t events)
+static void gpio_irq(uint gpio, uint32_t events)
 {
+    bool state;
+
     switch (gpio)
     {
     case SWCH_PIN:
-        bool state = gpio_get(SWCH_PIN);
-
-        if (toggle != state)
+        if (swch != (state = gpio_get(SWCH_PIN)))
         {
-            toggle = state;
+            swch = state;
             gpio_set_irq_enabled(SWCH_PIN, GPIO_IRQ_EDGE, false);
-            add_alarm_in_us(DEBOUNCE_DELAY, swch_irq_enable_callback, NULL, true);
+            add_alarm_in_us(DEBOUNCE_DELAY, swch_irq_enable, NULL, true);
+        }
+        break;
+    case SELA_PIN:
+        if (sela != (state = gpio_get(SELA_PIN)))
+        {
+            sela = state;
+            select_event((sela << 1) | selb);
+            gpio_set_irq_enabled(SELA_PIN, GPIO_IRQ_EDGE, false);
+            add_alarm_in_us(DEBOUNCE_DELAY, sela_irq_enable, NULL, true);
+        }
+        break;
+    case SELB_PIN:
+        if (selb != (state = gpio_get(SELB_PIN)))
+        {
+            selb = state;
+            select_event((sela << 1) | selb);
+            gpio_set_irq_enabled(SELB_PIN, GPIO_IRQ_EDGE, false);
+            add_alarm_in_us(DEBOUNCE_DELAY, selb_irq_enable, NULL, true);
+        }
+        break;
+    case ADJA_PIN:
+        if (adja != (state = gpio_get(ADJA_PIN)))
+        {
+            adja = state;
+            adjust_event((adja << 1) | adjb);
+            gpio_set_irq_enabled(ADJA_PIN, GPIO_IRQ_EDGE, false);
+            add_alarm_in_us(DEBOUNCE_DELAY, adja_irq_enable, NULL, true);
+        }
+        break;
+    case ADJB_PIN:
+        if (adjb != (state = gpio_get(ADJB_PIN)))
+        {
+            adjb = state;
+            adjust_event((adja << 1) | adjb);
+            gpio_set_irq_enabled(ADJB_PIN, GPIO_IRQ_EDGE, false);
+            add_alarm_in_us(DEBOUNCE_DELAY, adjb_irq_enable, NULL, true);
         }
         break;
     }
@@ -221,12 +333,30 @@ bool init()
     irq_set_enabled(IO_IRQ_BANK0, true);
 
     gpio_init(SWCH_PIN);
+    gpio_init(SELA_PIN);
+    gpio_init(SELB_PIN);
+    gpio_init(ADJA_PIN);
+    gpio_init(ADJB_PIN);
+
     gpio_pull_up(SWCH_PIN);
+    gpio_pull_up(SELA_PIN);
+    gpio_pull_up(SELB_PIN);
+    gpio_pull_up(ADJA_PIN);
+    gpio_pull_up(ADJB_PIN);
+
+    swch = gpio_get(SWCH_PIN);
+    sela = gpio_get(SELA_PIN);
+    selb = gpio_get(SELB_PIN);
+    adja = gpio_get(ADJA_PIN);
+    adjb = gpio_get(ADJB_PIN);
 
     gpio_set_irq_callback(gpio_irq);
-    gpio_set_irq_enabled(SWCH_PIN, GPIO_IRQ_EDGE, true);
 
-    toggle = gpio_get(SWCH_PIN);
+    gpio_set_irq_enabled(SWCH_PIN, GPIO_IRQ_EDGE, true);
+    gpio_set_irq_enabled(SELB_PIN, GPIO_IRQ_EDGE, true);
+    gpio_set_irq_enabled(SELA_PIN, GPIO_IRQ_EDGE, true);
+    gpio_set_irq_enabled(ADJB_PIN, GPIO_IRQ_EDGE, true);
+    gpio_set_irq_enabled(ADJA_PIN, GPIO_IRQ_EDGE, true);
 
     bi_decl(bi_1pin_with_name(TX0_PIN, "TX0"));
     bi_decl(bi_1pin_with_name(TX1_PIN, "TX1"));
@@ -246,9 +376,9 @@ bool init()
     bi_decl(bi_1pin_with_name(CK0_PIN, "CK0"));
     bi_decl(bi_1pin_with_name(CK1_PIN, "CK1"));
     bi_decl(bi_1pin_with_name(CK2_PIN, "CK2"));
+    bi_decl(bi_1pin_with_name(SWCH_PIN, "SET"));
     bi_decl(bi_1pin_with_name(SELA_PIN, "SELA"));
     bi_decl(bi_1pin_with_name(SELB_PIN, "SELB"));
-    bi_decl(bi_1pin_with_name(SWCH_PIN, "SET"));
     bi_decl(bi_1pin_with_name(ADJA_PIN, "ADJA"));
     bi_decl(bi_1pin_with_name(ADJB_PIN, "ADJB"));
 
