@@ -92,6 +92,8 @@ static bool selb;
 static bool adja;
 static bool adjb;
 
+static int intensity = 3;
+
 //------------------------------------------------------------------------------
 
 void pio_put()
@@ -132,9 +134,14 @@ bool tick(repeating_timer_t *timer)
             buffer[r][c].dot = 0;
             buffer[r][c].digit = x > 25 ? 0x20 : 0x41 + x;
             buffer[r][c].intensity = 3;
+
+            if (swch)
+            {
+                buffer[r][c].digit = '#';
+            }
         }
     }
-    counter = swch ? counter - 1 : counter + 1;
+    counter++;
 
     for (int d = 0; d < DEVICES; d++)
     {
@@ -142,7 +149,7 @@ bool tick(repeating_timer_t *timer)
 
         command[d][n++] = 0x0401;
         command[d][n++] = 0x0CFF;
-        command[d][n++] = 0x0203;
+        command[d][n++] = 0x0200 | intensity;
 
         for (int i = 0; i < DIGITS; i++)
         {
@@ -181,13 +188,19 @@ static int adjust_value = 0;
 static void select_step(int value)
 {
     select_value += value;
-    printf("select %d\n", select_value);
 }
 
 static void adjust_step(int value)
 {
     adjust_value += value;
-    printf("adjust %d\n", adjust_value);
+    intensity += value;
+
+    if (intensity > 15)
+        intensity = 15;
+    if (intensity < 0)
+        intensity = 0;
+
+    printf("intensity %d\n", intensity);
 }
 
 static void select_event(int state)
