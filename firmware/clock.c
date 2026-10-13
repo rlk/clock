@@ -11,11 +11,10 @@
 #include "hardware/sync.h"
 
 #include "parallel.pio.h"
+#include "state.h"
 
 #define DEVICES 12 // number of display devices
 #define DIGITS 8   // number of digits per device
-#define ROWS 3     // number of digit rows
-#define COLS 32    // number of digit columns
 #define BITS 16    // number of bits per command
 #define MAXC 16    // maximum number of commands
 
@@ -54,13 +53,6 @@ struct map
     unsigned int pin : 6;
     unsigned int row : 2;
     unsigned int col : 5;
-};
-
-struct state
-{
-    unsigned int dot : 1;
-    unsigned int digit : 7;
-    unsigned int intensity : 4;
 };
 
 static const struct map bufmap[] = {
@@ -121,27 +113,9 @@ void pio_put()
     }
 }
 
-static int counter = 0;
-
 bool tick(repeating_timer_t *timer)
 {
-    for (int r = 0; r < ROWS; r++)
-    {
-        for (int c = 0; c < COLS; c++)
-        {
-            const int x = (((r + c + counter) % 32) + 32) % 32;
-
-            buffer[r][c].dot = 0;
-            buffer[r][c].digit = x > 25 ? 0x20 : 0x41 + x;
-            buffer[r][c].intensity = 3;
-
-            if (swch)
-            {
-                buffer[r][c].digit = '#';
-            }
-        }
-    }
-    counter++;
+    fill(0, buffer);
 
     for (int d = 0; d < DEVICES; d++)
     {
@@ -175,33 +149,13 @@ static const int encoder[4][4] = {
     {+0, -1, +1, +0},
 };
 
-static int select_state = 3;
-static int select_count = 0;
-static int select_prev = 0;
-static int select_value = 0;
+static int select_state;
+static int select_count;
+static int select_prev;
 
-static int adjust_state = 0;
-static int adjust_count = 0;
-static int adjust_prev = 0;
-static int adjust_value = 0;
-
-static void select_step(int value)
-{
-    select_value += value;
-}
-
-static void adjust_step(int value)
-{
-    adjust_value += value;
-    intensity += value;
-
-    if (intensity > 15)
-        intensity = 15;
-    if (intensity < 0)
-        intensity = 0;
-
-    printf("intensity %d\n", intensity);
-}
+static int adjust_state;
+static int adjust_count;
+static int adjust_prev;
 
 static void select_event(int state)
 {
@@ -212,12 +166,12 @@ static void select_event(int state)
     {
         if (select_count > select_prev)
         {
-            select_step(+1);
+            selected(+1);
             select_prev = select_count;
         }
         if (select_count < select_prev)
         {
-            select_step(-1);
+            selected(-1);
             select_prev = select_count;
         }
     }
@@ -232,12 +186,12 @@ static void adjust_event(int state)
     {
         if (adjust_count > adjust_prev)
         {
-            adjust_step(+1);
+            adjusted(+1);
             adjust_prev = adjust_count;
         }
         if (adjust_count < adjust_prev)
         {
-            adjust_step(-1);
+            adjusted(-1);
             adjust_prev = adjust_count;
         }
     }
@@ -287,6 +241,7 @@ static void gpio_irq(uint gpio, uint32_t events)
         if (swch != (state = gpio_get(SWCH_PIN)))
         {
             swch = state;
+            switched(state);
             gpio_set_irq_enabled(SWCH_PIN, GPIO_IRQ_EDGE, false);
             add_alarm_in_us(DEBOUNCE_DELAY, swch_irq_enable, NULL, true);
         }
@@ -362,6 +317,14 @@ bool init()
     selb = gpio_get(SELB_PIN);
     adja = gpio_get(ADJA_PIN);
     adjb = gpio_get(ADJB_PIN);
+
+    select_state = (sela << 1) | selb;
+    select_count = 0;
+    select_prev = 0;
+
+    adjust_state = (adja << 1) | adjb;
+    adjust_count = 0;
+    adjust_prev = 0;
 
     gpio_set_irq_callback(gpio_irq);
 
