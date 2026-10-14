@@ -14,7 +14,7 @@ struct state
     unsigned int intensity : 4;
 };
 
-void fill(time_t now, struct state buffer[ROWS][COLS]);
+void fill(const time_t *now, struct state buffer[ROWS][COLS]);
 void switched(bool);
 void selected(int);
 void adjusted(int);
