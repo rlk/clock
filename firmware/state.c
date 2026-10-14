@@ -12,8 +12,9 @@ enum item {
   IT_WDAY,
 };
 
-static int offset = 0;
 static bool set = false;
+static int index = 0;
+static int value = 0;
 
 static int it_sec;
 static int it_min;
@@ -32,7 +33,7 @@ static const char daystr[7][4] = {
     "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT",
 };
 
-void text(const char *str, int r, int c, struct state buf[ROWS][COLS]) {
+void text(const char* str, int r, int c, struct state buf[ROWS][COLS]) {
   for (int i = 0; str[i]; i++) {
     buf[r][c + i].digit = str[i];
   }
@@ -83,6 +84,13 @@ void item(enum item it, int r, int c, struct state buf[ROWS][COLS]) {
 
 void fill(const time_t* clock, struct state buf[ROWS][COLS]) {
   if (set) {
+    for (int r = 0; r < ROWS; r++) {
+      for (int c = 0; c < COLS; c++) {
+        buf[r][c].dot = (index == c) ? 1 : 0;
+        buf[r][c].digit = 'O';
+        buf[r][c].intensity = (value == c) ? 9 : 0;
+      }
+    }
   } else {
     struct tm* tm = localtime(clock);
 
@@ -93,6 +101,14 @@ void fill(const time_t* clock, struct state buf[ROWS][COLS]) {
     it_mon = tm->tm_mon;
     it_year = tm->tm_year + 1900;
     it_wday = tm->tm_wday;
+
+    for (int r = 0; r < ROWS; r++) {
+      for (int c = 0; c < COLS; c++) {
+        buf[r][c].dot = 0;
+        buf[r][c].digit = ' ';
+        buf[r][c].intensity = 3;
+      }
+    }
 
     text("Current", 1, 0, buf);
     item(IT_WDAY, 1, 8, buf);
@@ -106,7 +122,5 @@ void fill(const time_t* clock, struct state buf[ROWS][COLS]) {
 }
 
 void switched(bool b) { set = b; }
-
-void selected(int d) {}
-
-void adjusted(int d) { offset += d; }
+void selected(int d) { index += d; }
+void adjusted(int d) { value += d; }

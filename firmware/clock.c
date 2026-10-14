@@ -41,8 +41,8 @@
 #define SELA_PIN 26  // select rotary encoder
 #define SELB_PIN 27  // select rotary encoder
 
-#define TICK_DELAY 100000    // tick delay in microseconds
-#define DEBOUNCE_DELAY 5000  // debounce delay in microseconds
+#define TICK_DELAY 10000     // tick delay in microseconds
+#define DEBOUNCE_DELAY 2000  // debounce delay in microseconds
 #define PIO_CLOCK 2          // PIO clock clock rate in MHz
 
 //------------------------------------------------------------------------------
@@ -97,20 +97,31 @@ void pio_put() {
 }
 
 bool tick(repeating_timer_t* timer) {
-  fill(0, buffer);
+  time_t now = time(NULL);
+
+  fill(&now, buffer);
 
   for (int d = 0; d < DEVICES; d++) {
     int n = 0;
 
-    command[d][n++] = 0x0401;
+    command[d][n++] = 0x0441;
     command[d][n++] = 0x0CFF;
-    command[d][n++] = 0x0200 | intensity;
 
     for (int i = 0; i < DIGITS; i++) {
       const int r = bufmap[d].row;
       const int c = bufmap[d].col + i;
 
-      command[d][n++] = 0x2000 | (i << 8) | buffer[r][c].digit;
+      command[d][n++] =
+          0x2000 | (i << 8) | (buffer[r][c].dot << 7) | buffer[r][c].digit;
+    }
+
+    for (int i = 0; i < DIGITS / 2; i++) {
+      const int r = bufmap[d].row;
+      const int c = bufmap[d].col;
+
+      command[d][n++] = 0x1000 | (i << 8) |
+                        (buffer[r][c + 2 * i + 0].intensity << 0) |
+                        (buffer[r][c + 2 * i + 1].intensity << 4);
     }
     commands = n;
   }
