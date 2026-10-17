@@ -99,7 +99,7 @@ void pio_put() {
 bool tick(repeating_timer_t* timer) {
   time_t now = time(NULL);
 
-  fill(&now, buffer);
+  fill(now, buffer);
 
   for (int d = 0; d < DEVICES; d++) {
     int n = 0;

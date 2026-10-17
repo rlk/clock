@@ -1,6 +1,8 @@
-#include "state.h"
-
+#include <math.h>
+#include <stdio.h>
 #include <time.h>
+
+#include "state.h"
 
 enum item {
   IT_SEC = 0,
@@ -33,7 +35,15 @@ static const char daystr[7][4] = {
     "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT",
 };
 
-void text(const char* str, int r, int c, struct state buf[ROWS][COLS]) {
+//------------------------------------------------------------------------------
+
+void decimal(int d, int n, int r, int c, struct state buf[ROWS][COLS]) {
+  for (int i = 0; i < n; i++, d /= 10) {
+    buf[r][c + n - i - 1].digit = '0' + d % 10;
+  }
+}
+
+void string(const char* str, int r, int c, struct state buf[ROWS][COLS]) {
   for (int i = 0; str[i]; i++) {
     buf[r][c + i].digit = str[i];
   }
@@ -42,47 +52,36 @@ void text(const char* str, int r, int c, struct state buf[ROWS][COLS]) {
 void item(enum item it, int r, int c, struct state buf[ROWS][COLS]) {
   switch (it) {
     case IT_SEC:
-      buf[r][c + 0].digit = '0' + it_sec / 10 % 10;
-      buf[r][c + 1].digit = '0' + it_sec % 10;
+      decimal(it_sec, 2, r, c, buf);
       break;
 
     case IT_MIN:
-      buf[r][c + 0].digit = '0' + it_min / 10 % 10;
-      buf[r][c + 1].digit = '0' + it_min % 10;
+      decimal(it_min, 2, r, c, buf);
       break;
 
     case IT_HOUR:
-      buf[r][c + 0].digit = '0' + it_hour / 10 % 10;
-      buf[r][c + 1].digit = '0' + it_hour % 10;
+      decimal(it_hour, 2, r, c, buf);
       break;
 
     case IT_MDAY:
-      buf[r][c + 0].digit = '0' + it_mday / 10 % 10;
-      buf[r][c + 1].digit = '0' + it_mday % 10;
+      decimal(it_mday, 2, r, c, buf);
       break;
 
     case IT_YEAR:
-      buf[r][c + 0].digit = '0' + it_year / 1000 % 10;
-      buf[r][c + 1].digit = '0' + it_year / 100 % 10;
-      buf[r][c + 2].digit = '0' + it_year / 10 % 10;
-      buf[r][c + 3].digit = '0' + it_year / 1 % 10;
+      decimal(it_year, 4, r, c, buf);
       break;
 
     case IT_MON:
-      buf[r][c + 0].digit = monstr[it_mon][0];
-      buf[r][c + 1].digit = monstr[it_mon][1];
-      buf[r][c + 2].digit = monstr[it_mon][2];
+      string(monstr[it_mon], r, c, buf);
       break;
 
     case IT_WDAY:
-      buf[r][c + 0].digit = daystr[it_wday][0];
-      buf[r][c + 1].digit = daystr[it_wday][1];
-      buf[r][c + 2].digit = daystr[it_wday][2];
+      string(daystr[it_wday], r, c, buf);
       break;
   }
 }
 
-void fill(const time_t* clock, struct state buf[ROWS][COLS]) {
+void fill(time_t epoch, struct state buf[ROWS][COLS]) {
   if (set) {
     for (int r = 0; r < ROWS; r++) {
       for (int c = 0; c < COLS; c++) {
@@ -92,7 +91,7 @@ void fill(const time_t* clock, struct state buf[ROWS][COLS]) {
       }
     }
   } else {
-    struct tm* tm = localtime(clock);
+    struct tm* tm = localtime(&epoch);
 
     it_sec = tm->tm_sec;
     it_min = tm->tm_min;
@@ -110,7 +109,7 @@ void fill(const time_t* clock, struct state buf[ROWS][COLS]) {
       }
     }
 
-    text("Current", 1, 0, buf);
+    string("Current", 1, 0, buf);
     item(IT_WDAY, 1, 8, buf);
     item(IT_MON, 1, 12, buf);
     item(IT_MDAY, 1, 16, buf);
@@ -121,6 +120,14 @@ void fill(const time_t* clock, struct state buf[ROWS][COLS]) {
   }
 }
 
-void switched(bool b) { set = b; }
-void selected(int d) { index += d; }
-void adjusted(int d) { value += d; }
+void switched(bool b) {
+  set = b;
+}
+
+void selected(int d) {
+  index += d;
+}
+
+void adjusted(int d) {
+  value += d;
+}
