@@ -74,7 +74,7 @@ void test_solar() {
   const char* want_sunrise   = "2026-10-14 12:02:46 UTC";
   const char* want_sunset    = "2026-10-14 23:11:26 UTC";
   const char* want_prev_time = "2026-09-23 00:05:03 UTC";
-  const char* want_next_time = "2026-12-21 20:45:11 UTC";
+  const char* want_next_time = "2026-12-21 20:49:13 UTC";
 
   time_t sunrise;
   time_t sunset;

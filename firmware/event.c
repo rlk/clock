@@ -34,19 +34,42 @@ static double f_jd(int y, int m, int d) {
   return floor(365.25 * (y + 4716)) + floor(30.6001 * (m + 1)) + d + B - 1524.5;
 }
 
-// Julian Century for a given Julian Day
+// Julian century for a given Julian Day (24.1)
 static double f_T(double jd) {
   return (jd - 2451545.0) / 36525.0;
 }
 
-// Sun's geometric mean longitude (degrees)
+// Sun's geometric mean longitude in degrees (24.2)
 static double f_L0(double T) {
-  return ndeg(280.46646 + (36000.76983 + 0.0003032 * T) * T);
+  return ndeg(280.46645 + (36000.76983 + 0.0003032 * T) * T);
 }
 
-// Sun's geometric mean anomaly (degrees)
+// Sun's geometric mean anomaly in degrees (24.3)
 static double f_M(double T) {
-  return ndeg(357.52911 + (35999.05029 - 0.0001537 * T) * T);
+  return ndeg(357.52910 + (35999.05030 - (0.0001559 - 0.00000048 * T) * T) * T);
+}
+
+// Earth's orbital eccentricity (24.4)
+static double f_e(double T) {
+  return 0.016708617 - (0.00042037 - 0.0000001236 * T) * T;
+}
+
+// Sun's equation of center (Kepler correction factor) in degrees (p.152)
+static double f_C(double T, double M) {
+  return (1.914600 - (0.004817 - 0.000014 * T) * T) * sin(rad(M)) +
+         (0.019993 - 0.000101 * T) * sin(rad(M * 2.0)) +
+         0.000290 * sin(rad(M * 3.0));
+}
+
+// Sun's true longitude in degrees (p.152)
+static double f_sun(double L0, double C) {
+  return ndeg(L0 + C);
+}
+
+// Sun's apparent longitude in degrees (p.152)
+static double f_lambda(double T, double L0, double C) {
+  const double Omega = 125.04 - 1934.136 * T;
+  return f_sun(L0, C) - 0.00569 - 0.00478 * sin(rad(Omega));
 }
 
 // Earth's axial tilt / Obliquity of the ecliptic (degrees)
@@ -56,18 +79,6 @@ static double f_epsilon(double T) {
          0.00256 * cos(rad(Omega));
 }
 
-// Sun's equation of the center (Kepler correction factor) (degrees)
-static double f_C(double T, double M) {
-  return (1.914602 - (0.004817 - 0.000014 * T) * T) * sin(rad(M)) +
-         (0.019993 - 0.000101 * T) * sin(rad(M * 2.0)) +
-         0.000289 * sin(rad(M * 3.0));
-}
-
-// Sun's true longitude (degrees)
-static double f_lambda(double L0, double C) {
-  return ndeg(L0 + C);
-}
-
 // Sun's declination (degrees)
 static double f_delta(double epsilon, double lambda) {
   return deg(asin(sin(rad(epsilon)) * sin(rad(lambda))));
@@ -75,7 +86,7 @@ static double f_delta(double epsilon, double lambda) {
 
 // Equation of time (discrepancy between sundial time and clock time)
 static double f_eot(double T, double L0, double M, double epsilon) {
-  const double e = 0.016708634 - (0.00042037 - 0.0000001267 * T) * T;
+  const double e = f_e(T);
   const double y = pow(tan(rad(epsilon) / 2.0), 2.0);
 
   return 4.0 * deg(y * sin(2.0 * rad(L0))                             //
@@ -106,7 +117,7 @@ bool sunriseset(time_t epoch, double latitude, double longitude,
     const double L0         = f_L0(T);
     const double M          = f_M(T);
     const double C          = f_C(T, M);
-    const double lambda     = f_lambda(L0, C);
+    const double lambda     = f_lambda(T, L0, C);
     const double epsilon    = f_epsilon(T);
     const double delta      = f_delta(epsilon, lambda);
     const double eot        = f_eot(T, L0, M, epsilon);
@@ -130,7 +141,7 @@ static double find_longitude(double jd, double target) {
     const double L0     = f_L0(T);
     const double M      = f_M(T);
     const double C      = f_C(T, M);
-    const double lambda = f_lambda(L0, C);
+    const double lambda = f_lambda(T, L0, C);
 
     double diff = target - lambda;
     if (diff > +180.0) diff -= 360.0;
