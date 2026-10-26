@@ -1,3 +1,5 @@
+#include "astro.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -5,7 +7,7 @@
 
 #include "const.h"
 
-static int verbose = 0;
+int verbose = 0;
 
 #define rad(a) (M_PI * (a) / 180.0)
 #define deg(a) (180.0 * (a) / M_PI)
@@ -210,8 +212,6 @@ void sunequ(double T, double* palpha, double* pdelta) {
   }
 }
 
-typedef double (*function)(double);
-
 // Returns x such that |f(x, k)| <= p. x0 < x1 are initial guesses.
 double zero(function f, double T0, double T1, double p) {
   double y0 = f(T0);
@@ -272,44 +272,12 @@ double dec(double T) {
   return signedrad(lambda - 3.0 * M_PI / 2.0);
 }
 
-// What the fuuuuu
 double toT(int y, int m, int d) {
-  return (((d + (153 * (m + 12 * ((14 - m) / 12) - 3) + 2) / 5 +
-            365 * (y + 4800 - ((14 - m) / 12)) +
-            (y + 4800 - ((14 - m) / 12)) / 4 -
-            (y + 4800 - ((14 - m) / 12)) / 100 +
-            (y + 4800 - ((14 - m) / 12)) / 400 - 32045) -
-           0.5) -
-          2451545.0) /
-         365250.0;
+  const int    a = (14 - m) / 12;
+  const int    b = m + 12 * a - 3;
+  const int    c = y + 4800 - a;
+  const double n =
+      d + (153 * b + 2) / 5 + 365 * c + c / 4 - c / 100 + c / 400 - 32045;
+
+  return ((n - 0.5) - 2451545.0) / 365250.0;
 }
-
-#if 0
-int main() {
-  double mj;
-  const char* spc = "\t";
-
-  verbose = 0;
-  for (int year = 1991; year <= 2000; year++) {
-    char   marstr[64];
-    char   junstr[64];
-    char   sepstr[64];
-    char   decstr[64];
-
-    sprintT(marstr, zero(mar, toT(year, 3, 15), toT(year, 3, 25), 1e-11));
-    sprintT(junstr, zero(jun, toT(year, 6, 15), toT(year, 6, 25), 1e-11));
-    sprintT(sepstr, zero(sep, toT(year, 9, 15), toT(year, 9, 25), 1e-11));
-    sprintT(decstr, zero(dec, toT(year, 12, 15), toT(year, 12, 25), 1e-11));
-
-    printf("%s%s%s%s%s%s%s\n", marstr, spc, junstr, spc, sepstr, spc, decstr);
-  }
-
-  double alpha;
-  double delta;
-
-  verbose = 1;
-  cal_mjd(10, 13, 1992, &mj);
-  sunequ((mj - 36525.0) / 365250.0, &alpha, &delta);
-  return 0;
-}
-#endif

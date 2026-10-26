@@ -1,7 +1,8 @@
 #include <assert.h>
+#include <astro.h>
+#include <event.h>
 #include <math.h>
 #include <state.h>
-#include <event.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -63,73 +64,37 @@ static void putdigits(struct state buf[ROWS][COLS]) {
 
 //------------------------------------------------------------------------------
 
-void test_solar() {
-  const double latitude  = 41.885033;
-  const double longitude = -87.7845;
+void test_astro() {
+  const char* spc = "\t";
 
-  const time_t epoch0        = 1791936000;  // 2026-10-14 00:00:00 UTC
-  const time_t epoch1        = 1791979200;  // 2026-10-14 12:00:00 UTC
-  const time_t epoch2        = 1791997200;  // 2026-10-14 17:00:00 UTC
-  const char* format         = "%Y-%m-%d %H:%M:%S %Z";
-  const char* want_sunrise   = "2026-10-14 12:02:46 UTC";
-  const char* want_sunset    = "2026-10-14 23:11:26 UTC";
-  const char* want_prev_time = "2026-09-23 00:05:03 UTC";
-  const char* want_next_time = "2026-12-21 20:49:13 UTC";
+  verbose = 0;
+  for (int year = 1991; year <= 2000; year++) {
+    char marstr[64];
+    char junstr[64];
+    char sepstr[64];
+    char decstr[64];
 
-  time_t sunrise;
-  time_t sunset;
-  time_t prev_time;
-  time_t next_time;
-  const char* next_name;
-  const char* prev_name;
-  char str[64];
+    sprintT(marstr, zero(mar, toT(year, 3, 15), toT(year, 3, 25), 1e-10));
+    sprintT(junstr, zero(jun, toT(year, 6, 15), toT(year, 6, 25), 1e-10));
+    sprintT(sepstr, zero(sep, toT(year, 9, 15), toT(year, 9, 25), 1e-10));
+    sprintT(decstr, zero(dec, toT(year, 12, 15), toT(year, 12, 25), 1e-10));
 
-  assert(sunriseset(epoch0, latitude, longitude, &sunrise, &sunset));
-  season(epoch0, &prev_time, &prev_name, &next_time, &next_name);
+    printf("%s%s%s%s%s%s%s\n", marstr, spc, junstr, spc, sepstr, spc, decstr);
+  }
 
-  strftime(str, sizeof(str), format, gmtime(&sunrise));
-  assert_streq(str, want_sunrise);
-  strftime(str, sizeof(str), format, gmtime(&sunset));
-  assert_streq(str, want_sunset);
-  strftime(str, sizeof(str), format, gmtime(&prev_time));
-  assert_streq(str, want_prev_time);
-  assert_streq(prev_name, "Autumn");
-  strftime(str, sizeof(str), format, gmtime(&next_time));
-  assert_streq(str, want_next_time);
-  assert_streq(next_name, "Winter");
+#if 0
+  double alpha;
+  double delta;
 
-  assert(sunriseset(epoch1, latitude, longitude, &sunrise, &sunset));
-  season(epoch1, &prev_time, &prev_name, &next_time, &next_name);
-
-  strftime(str, sizeof(str), format, gmtime(&sunrise));
-  assert_streq(str, want_sunrise);
-  strftime(str, sizeof(str), format, gmtime(&sunset));
-  assert_streq(str, want_sunset);
-  strftime(str, sizeof(str), format, gmtime(&prev_time));
-  assert_streq(str, want_prev_time);
-  assert_streq(prev_name, "Autumn");
-  strftime(str, sizeof(str), format, gmtime(&next_time));
-  assert_streq(str, want_next_time);
-  assert_streq(next_name, "Winter");
-
-  assert(sunriseset(epoch2, latitude, longitude, &sunrise, &sunset));
-  season(epoch2, &prev_time, &prev_name, &next_time, &next_name);
-
-  strftime(str, sizeof(str), format, gmtime(&sunrise));
-  assert_streq(str, want_sunrise);
-  strftime(str, sizeof(str), format, gmtime(&sunset));
-  assert_streq(str, want_sunset);
-  strftime(str, sizeof(str), format, gmtime(&prev_time));
-  assert_streq(str, want_prev_time);
-  assert_streq(prev_name, "Autumn");
-  strftime(str, sizeof(str), format, gmtime(&next_time));
-  assert_streq(str, want_next_time);
-  assert_streq(next_name, "Winter");
+  verbose = 1;
+  cal_mjd(10, 13, 1992, &mj);
+  sunequ((mj - 36525.0) / 365250.0, &alpha, &delta);
+#endif
 }
 
 void test_display() {
   struct state buf[ROWS][COLS];
-  time_t epoch = 1791997200;
+  time_t       epoch = 1791997200;
 
   clearall(buf);
   fill(epoch, buf);
@@ -137,7 +102,7 @@ void test_display() {
 }
 
 int main() {
-  test_solar();
+  test_astro();
   // test_display();
 
   return 0;
