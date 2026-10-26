@@ -1,5 +1,5 @@
 
-SRC= ../astro.c ../const.c ../state.c ../event.c tests.c
+SRC= ../astro.c ../const.c ../print.c ../state.c ../event.c tests.c
 INC= ..
 
 tests : $(SRC)

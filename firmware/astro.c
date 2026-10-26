@@ -6,8 +6,7 @@
 #include <time.h>
 
 #include "const.h"
-
-int verbose = 0;
+#include "print.h"
 
 #define rad(a) (M_PI * (a) / 180.0)
 #define deg(a) (180.0 * (a) / M_PI)
@@ -29,48 +28,6 @@ static double signedrad(double a) {
 // Returns atan2 in [0, 2 pi).
 static double atans(double y, double x) {
   return unsignedrad(atan2(y, x));
-}
-
-void print3(const char* format, const char* label, double angle) {
-  double a = angle;
-  char   n = ' ';
-
-  if (angle < 0) {
-    a = -angle;
-    n = '-';
-  }
-
-  int    d = (int) a;
-  double r = (a - d) * 60.0;
-  int    m = (int) r;
-  double s = (r - m) * 60.0;
-
-  printf(format, label, angle, n, d, m, s);
-}
-
-void printa(const char* label, double angle) {
-  print3("%10s = %20.12f (%c%3d° %2d′ %8.5f″)\n", label, angle);
-}
-
-void printt(const char* label, double angle) {
-  print3("%10s = %20.12f (%c%3dʰ %2dᵐ %8.5fˢ)\n", label, angle / 15.0);
-}
-
-void printk(const char* label, double value) {
-  printf("%10s = %20.12f\n", label, value);
-}
-
-void printd(const char* label, int value) {
-  printf("%10s = %7d\n", label, value);
-}
-
-// Format a Julian millenium to a string (by way of ISO C90).
-void sprintT(char* str, double T) {
-  time_t     t  = (time_t) round(T * 31557600000.0 + 946728000.0);
-  struct tm* tm = gmtime(&t);
-
-  sprintf(str, "%04d-%02d-%02d %02d:%02d:%02d", tm->tm_year + 1900,
-          tm->tm_mon + 1, tm->tm_mday, tm->tm_hour, tm->tm_min, tm->tm_sec);
 }
 
 static double vsop(double T, int i, double prec) {
@@ -171,7 +128,7 @@ void sunecl(double T, double* plambda, double* pbeta, double* pepsilon) {
   const double R = vsopr(T, prec);
 
   // Calculate when the light left the sun.
-  const double S  = T - (0.0057755183 * R) / 365250.0;
+  const double S = T - (0.0057755183 * R) / 365250.0;
 
   // Calculate the apparent solar position.
   vsopp(S, prec, ret);
@@ -186,20 +143,6 @@ void sunecl(double T, double* plambda, double* pbeta, double* pepsilon) {
   *plambda  = unsignedrad(ret[0] + M_PI + dpsi);
   *pbeta    = signedrad(-ret[1]);
   *pepsilon = epsilon0 + depsilon;
-
-  if (verbose) {
-    printk("T", T);
-    printk("prec", prec);
-    printa("L", deg(ret[0]));
-    printa("B", deg(ret[1]));
-    printk("R", R);
-    printa("epsilon0", deg(epsilon0));
-    printa("depsilon", deg(depsilon));
-    printa("dpsi", deg(dpsi));
-    printa("lambda", deg(*plambda));
-    printa("beta", deg(*pbeta));
-    printa("epsilon", deg(*pepsilon));
-  }
 }
 
 // The location of the sun in the equatorial coordinate system (in radians).
@@ -214,11 +157,6 @@ void sunequ(double T, double* palpha, double* pdelta) {
       atans(sin(lambda) * cos(epsilon) - tan(beta) * sin(epsilon), cos(lambda));
   *pdelta =
       asin(sin(beta) * cos(epsilon) + cos(beta) * sin(epsilon) * sin(lambda));
-
-  if (verbose) {
-    printt("alpha", deg(*palpha));
-    printa("delta", deg(*pdelta));
-  }
 }
 
 // Returns x such that |f(x, k)| <= p. x0 < x1 are initial guesses.

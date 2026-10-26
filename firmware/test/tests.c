@@ -5,6 +5,7 @@
 #include <state.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <print.h>
 #include <string.h>
 #include <time.h>
 
@@ -22,7 +23,7 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
     fprintf(stderr, "Assertion failed: \"%s\" != \"%s\", %s:%d\n",  //
             a, b, file, line);
   }
-  printf(DQ "%s" DQ EQ DQ "%s" DQ NL, a, b);
+  // printf(DQ "%s" DQ EQ DQ "%s" DQ NL, a, b);
 }
 
 #define assert_streq(a, b) _assert_streq(a, b, __FILE__, __LINE__)
@@ -64,29 +65,39 @@ static void putdigits(struct state buf[ROWS][COLS]) {
 
 //------------------------------------------------------------------------------
 
+#define N 64
+
 void test_astro() {
   const char* spc = "\t";
 
-  verbose = 0;
   for (int year = 1991; year <= 2000; year++) {
-    char marstr[64];
-    char junstr[64];
-    char sepstr[64];
-    char decstr[64];
+    char marstr[N];
+    char junstr[N];
+    char sepstr[N];
+    char decstr[N];
 
-    sprintT(marstr, zero(mar, toT(year, 3, 15), toT(year, 3, 25), 1e-10));
-    sprintT(junstr, zero(jun, toT(year, 6, 15), toT(year, 6, 25), 1e-10));
-    sprintT(sepstr, zero(sep, toT(year, 9, 15), toT(year, 9, 25), 1e-10));
-    sprintT(decstr, zero(dec, toT(year, 12, 15), toT(year, 12, 25), 1e-10));
+    snprintT(marstr, N, zero(mar, toT(year, 3, 15), toT(year, 3, 25), 1e-10));
+    snprintT(junstr, N, zero(jun, toT(year, 6, 15), toT(year, 6, 25), 1e-10));
+    snprintT(sepstr, N, zero(sep, toT(year, 9, 15), toT(year, 9, 25), 1e-10));
+    snprintT(decstr, N, zero(dec, toT(year, 12, 15), toT(year, 12, 25), 1e-10));
 
     printf("%s%s%s%s%s%s%s\n", marstr, spc, junstr, spc, sepstr, spc, decstr);
   }
 
   double alpha;
   double delta;
+  char alphastr[N];
+  char deltastr[N];
 
-  verbose = 1;
   sunequ(toT(1992, 10, 13), &alpha, &delta);
+
+  snprinta(alphastr, N, alpha);
+  snprintd(deltastr, N, delta);
+  assert_streq(alphastr, "     13.225208057429 (  13ʰ 13ᵐ 30.74901ˢ)");
+  assert_streq(deltastr, "     -7.783817469594 (-  7° 47′  1.74289″)");
+
+  printf("alpha = %s\n", alphastr);
+  printf("delta = %s\n", deltastr);
 }
 
 void test_display() {
