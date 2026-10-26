@@ -2,13 +2,13 @@
 SRC= ../astro.c ../const.c ../state.c ../event.c tests.c
 INC= ..
 
-test : run
+tests : $(SRC)
+	cc -g -o tests $^ -I$(INC)
 
-bin : $(SRC)
-	cc -g -o bin $^ -I$(INC)
+test : diff
 
-run : bin
-	./bin
+run : tests
+	./tests
 
-diff : bin
-	./bin | git --no-pager diff --no-index --word-diff=color --word-diff-regex=[0-9]* solstice-equinox-1991-2000.txt - || true
+diff : tests
+	./tests | git --no-pager diff --no-index --word-diff=color --word-diff-regex=[0-9]* solstice-equinox-1991-2000.txt - || true

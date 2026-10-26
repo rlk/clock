@@ -82,14 +82,11 @@ void test_astro() {
     printf("%s%s%s%s%s%s%s\n", marstr, spc, junstr, spc, sepstr, spc, decstr);
   }
 
-#if 0
   double alpha;
   double delta;
 
   verbose = 1;
-  cal_mjd(10, 13, 1992, &mj);
-  sunequ((mj - 36525.0) / 365250.0, &alpha, &delta);
-#endif
+  sunequ(toT(1992, 10, 13), &alpha, &delta);
 }
 
 void test_display() {

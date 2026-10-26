@@ -14,6 +14,8 @@ double jun(double);
 double sep(double);
 double dec(double);
 
+void sunequ(double, double*, double*);
+
 void sprintT(char*, double);
 
 #endif

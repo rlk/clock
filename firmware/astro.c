@@ -73,7 +73,7 @@ void sprintT(char* str, double T) {
           tm->tm_mon + 1, tm->tm_mday, tm->tm_hour, tm->tm_min, tm->tm_sec);
 }
 
-void vsop(double T, double prec, double* result) {
+static double vsop(double T, int i, double prec) {
   double t[6];
 
   t[0] = 1;
@@ -83,27 +83,35 @@ void vsop(double T, double prec, double* result) {
   t[4] = T * t[3];
   t[5] = T * t[4];
 
-  memset(result, 0, 3 * sizeof(double));
+  double result = 0;
 
-  for (int i = 0; i < 3; i++) {
-    for (int j = 0; j < 6; j++) {
-      double x = 0;
+  for (int j = 0; j < 6; j++) {
+    double x = 0;
 
-      const int o = vsop87d_ear_i[i][j][0];
-      const int n = vsop87d_ear_i[i][j][1];
+    const int o = vsop87d_ear_i[i][j][0];
+    const int n = vsop87d_ear_i[i][j][1];
 
-      for (int k = o; k < o + n; k++) {
-        const double A = vsop87d_ear_k[k][0];
-        const double B = vsop87d_ear_k[k][1];
-        const double C = vsop87d_ear_k[k][2];
+    for (int k = o; k < o + n; k++) {
+      const double A = vsop87d_ear_k[k][0];
+      const double B = vsop87d_ear_k[k][1];
+      const double C = vsop87d_ear_k[k][2];
 
-        x += A * cos(B + C * T);
-      }
-      result[i] += x * t[j];
+      x += A * cos(B + C * T);
     }
+    result += x * t[j];
   }
+  return result;
+}
 
-  double L1 = result[0] - rad(13.97 * t[1]) - rad(0.031 * t[2]);
+double vsopr(double T, double prec) {
+  return vsop(T, 2, prec);
+}
+
+void vsopp(double T, double prec, double* result) {
+  result[0] = vsop(T, 0, prec);
+  result[1] = vsop(T, 1, prec);
+
+  double L1 = result[0] - rad(13.97 * T) - rad(0.031 * T * T);
   double c1 = cos(L1);
   double s1 = sin(L1);
 
@@ -111,7 +119,7 @@ void vsop(double T, double prec, double* result) {
   result[1] += rad(+0.03916 * (c1 - s1) / 3600.0);
 
   result[0] = unsignedrad(result[0]);
-  result[1] = unsignedrad(result[1]);
+  result[1] = signedrad(result[1]);
 }
 
 void nutation(double T, double* pdeps, double* pdpsi) {
@@ -154,26 +162,28 @@ double obliquity(double T) {
 // The location of the sun in the ecliptic coordinate system (in radians).
 void sunecl(double T, double* plambda, double* pbeta, double* pepsilon) {
   double prec = 0;
-  double ret[6];
+  double ret[2];
   double epsilon0;
   double depsilon;
   double dpsi;
 
-  // First guess at T
-  vsop(T, prec, ret);
+  // Calculate the distance to the sun at time T.
+  const double R = vsopr(T, prec);
 
-  const double tau = 0.0057755183 * ret[2];  // in days
-  const double Tc  = T - tau / 365250.0;
+  // Calculate when the light left the sun.
+  const double S  = T - (0.0057755183 * R) / 365250.0;
 
-  // Corrected guess due to light time (aberration correction)
-  vsop(Tc, prec, ret);
-  epsilon0 = obliquity(T * 10.0);
+  // Calculate the apparent solar position.
+  vsopp(S, prec, ret);
 
+  // Calculate the nutation correction.
   nutation(T * 10.0, &depsilon, &dpsi);
 
-  double sun = ret[0] + M_PI;
+  // Precalculate the mean obliquity.
+  epsilon0 = obliquity(T * 10.0);
 
-  *plambda  = unsignedrad(sun + dpsi);
+  // Calculate the corrected location and obliquity.
+  *plambda  = unsignedrad(ret[0] + M_PI + dpsi);
   *pbeta    = signedrad(-ret[1]);
   *pepsilon = epsilon0 + depsilon;
 
@@ -182,8 +192,7 @@ void sunecl(double T, double* plambda, double* pbeta, double* pepsilon) {
     printk("prec", prec);
     printa("L", deg(ret[0]));
     printa("B", deg(ret[1]));
-    printk("R", ret[2]);
-    printa("sun", deg(sun));
+    printk("R", R);
     printa("epsilon0", deg(epsilon0));
     printa("depsilon", deg(depsilon));
     printa("dpsi", deg(dpsi));
