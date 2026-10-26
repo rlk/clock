@@ -1,6 +1,8 @@
 
-SRC= ../astro.c ../const.c ../state.c ../event.c test.c
+SRC= ../astro.c ../const.c ../state.c ../event.c tests.c
 INC= ..
+
+test : run
 
 bin : $(SRC)
 	cc -g -o bin $^ -I$(INC)
