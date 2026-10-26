@@ -5,7 +5,7 @@ INC= ..
 tests : $(SRC)
 	cc -g -o tests $^ -I$(INC)
 
-test : diff
+test : run
 
 run : tests
 	./tests

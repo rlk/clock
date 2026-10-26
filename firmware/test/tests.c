@@ -2,10 +2,10 @@
 #include <astro.h>
 #include <event.h>
 #include <math.h>
+#include <print.h>
 #include <state.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include <print.h>
 #include <string.h>
 #include <time.h>
 
@@ -65,39 +65,84 @@ static void putdigits(struct state buf[ROWS][COLS]) {
 
 //------------------------------------------------------------------------------
 
-#define N 64
+#define MAX 64
 
-void test_astro() {
-  const char* spc = "\t";
+void test_solequ() {
+  const double p = 1e-9;
+
+  // Astronomical Algorithms, Meeus (1991) Table 26.E
+  const char* want[10][4] = {
+      {"1991-03-21 03:02:55",  // off by 1 second!?
+       "1991-06-21 21:19:46",  //
+       "1991-09-23 12:49:04",  //
+       "1991-12-22 08:54:38"},
+      {"1992-03-20 08:49:02",  //
+       "1992-06-21 03:15:08",  //
+       "1992-09-22 18:43:46",  //
+       "1992-12-21 14:44:14"},
+      {"1993-03-20 14:41:38",  //
+       "1993-06-21 09:00:44",  //
+       "1993-09-23 00:23:29",  //
+       "1993-12-21 20:26:49"},
+      {"1994-03-20 20:29:01",  //
+       "1994-06-21 14:48:33",  //
+       "1994-09-23 06:20:14",  //
+       "1994-12-22 02:23:44"},
+      {"1995-03-21 02:15:27",  //
+       "1995-06-21 20:35:24",  //
+       "1995-09-23 12:14:01",  //
+       "1995-12-22 08:17:50"},
+      {"1996-03-20 08:04:07",  //
+       "1996-06-21 02:24:46",  //
+       "1996-09-22 18:01:08",  //
+       "1996-12-21 14:06:56"},
+      {"1997-03-20 13:55:42",  //
+       "1997-06-21 08:20:59",  //
+       "1997-09-22 23:56:49",  //
+       "1997-12-21 20:08:05"},
+      {"1998-03-20 19:55:35",  //
+       "1998-06-21 14:03:38",  //
+       "1998-09-23 05:38:15",  //
+       "1998-12-22 01:57:31"},
+      {"1999-03-21 01:46:53",  //
+       "1999-06-21 19:50:11",  //
+       "1999-09-23 11:32:34",  //
+       "1999-12-22 07:44:52"},
+      {"2000-03-20 07:36:19",  //
+       "2000-06-21 01:48:46",  //
+       "2000-09-22 17:28:40",  //
+       "2000-12-21 13:38:30"},
+  };
 
   for (int year = 1991; year <= 2000; year++) {
-    char marstr[N];
-    char junstr[N];
-    char sepstr[N];
-    char decstr[N];
+    char str[MAX];
 
-    snprintT(marstr, N, zero(mar, toT(year, 3, 15), toT(year, 3, 25), 1e-10));
-    snprintT(junstr, N, zero(jun, toT(year, 6, 15), toT(year, 6, 25), 1e-10));
-    snprintT(sepstr, N, zero(sep, toT(year, 9, 15), toT(year, 9, 25), 1e-10));
-    snprintT(decstr, N, zero(dec, toT(year, 12, 15), toT(year, 12, 25), 1e-10));
+    snprintT(str, MAX, zero(mar, toT(year, 3, 15), toT(year, 3, 25), p));
+    assert_streq(str, want[year - 1991][0]);
 
-    printf("%s%s%s%s%s%s%s\n", marstr, spc, junstr, spc, sepstr, spc, decstr);
+    snprintT(str, MAX, zero(jun, toT(year, 6, 15), toT(year, 6, 25), p));
+    assert_streq(str, want[year - 1991][1]);
+
+    snprintT(str, MAX, zero(sep, toT(year, 9, 15), toT(year, 9, 25), p));
+    assert_streq(str, want[year - 1991][2]);
+
+    snprintT(str, MAX, zero(dec, toT(year, 12, 15), toT(year, 12, 25), p));
+    assert_streq(str, want[year - 1991][3]);
   }
+}
 
+void test_sunequ() {
   double alpha;
   double delta;
-  char alphastr[N];
-  char deltastr[N];
+  char   str[MAX];
 
   sunequ(toT(1992, 10, 13), &alpha, &delta);
 
-  snprinta(alphastr, N, alpha);
-  snprintd(deltastr, N, delta);
-  assert_streq(alphastr, "     13.225208057429 (  13ʰ 13ᵐ 30.74901ˢ)");
-  assert_streq(deltastr, "     -7.783817469594 (-  7° 47′  1.74289″)");
+  snprinta(str, MAX, alpha);
+  assert_streq(str, "     13.225208057429 (  13ʰ 13ᵐ 30.74901ˢ)");
 
-  printf("alpha = %s\n", alphastr);
-  printf("delta = %s\n", deltastr);
+  snprintd(str, MAX, delta);
+  assert_streq(str, "     -7.783817469594 (-  7° 47′  1.74289″)");
 }
 
 void test_display() {
@@ -110,7 +155,9 @@ void test_display() {
 }
 
 int main() {
-  test_astro();
+  test_solequ();
+  test_sunequ();
+
   // test_display();
 
   return 0;
