@@ -30,6 +30,18 @@ static double atans(double y, double x) {
   return unsignedrad(atan2(y, x));
 }
 
+// Returns a Julian millenium for a year, month, and day, at midnight.
+double toT(int y, int m, int d) {
+  const int    a = (14 - m) / 12;
+  const int    b = m + 12 * a - 3;
+  const int    c = y + 4800 - a;
+  const double n =
+      d + (153 * b + 2) / 5 + 365 * c + c / 4 - c / 100 + c / 400 - 32045;
+
+  return ((n - 0.5) - 2451545.0) / 365250.0;
+}
+
+// Evaluates coefficient i of the VSOP87 theory at time T in Julian millenia.
 static double vsop(double T, int i, double prec) {
   double t[6];
 
@@ -60,26 +72,30 @@ static double vsop(double T, int i, double prec) {
   return result;
 }
 
-double vsopr(double T, double prec) {
+// Returns the VSOP87 value R at time T in Julian millenia.
+static double vsopr(double T, double prec) {
   return vsop(T, 2, prec);
 }
 
-void vsopp(double T, double prec, double* result) {
-  result[0] = vsop(T, 0, prec);
-  result[1] = vsop(T, 1, prec);
+// Returns the VSOP87 values L and B at time T in Julian millenia.
+static void vsopp(double T, double prec, double* L, double *B) {
+  *L = vsop(T, 0, prec);
+  *B = vsop(T, 1, prec);
 
-  double L1 = result[0] - rad(13.97 * T) - rad(0.031 * T * T);
+  double L1 = *L - rad(13.97 * T) - rad(0.031 * T * T);
   double c1 = cos(L1);
   double s1 = sin(L1);
 
-  result[0] += rad(-0.09033 / 3600.0);
-  result[1] += rad(+0.03916 * (c1 - s1) / 3600.0);
+  // FK5 correction
+  *L += rad(-0.09033 / 3600.0);
+  *B += rad(+0.03916 * (c1 - s1) / 3600.0);
 
-  result[0] = unsignedrad(result[0]);
-  result[1] = signedrad(result[1]);
+  *L = unsignedrad(*L);
+  *B = signedrad(*B);
 }
 
-void nutation(double T, double* pdeps, double* pdpsi) {
+// Returns the nutation at time T in Julian centuries.
+static void nutation(double T, double* pdeps, double* pdpsi) {
   double k[5];
   for (int i = 0; i < 5; i++) {
     k[i] = delaunay[i][3];
@@ -111,18 +127,15 @@ void nutation(double T, double* pdeps, double* pdpsi) {
   *pdeps = rad(deps / 3600.0 / 1e4);
 }
 
-double obliquity(double T) {
+// Returns the mean obliquity at time T in Julian centuries.
+static double obliquity(double T) {
   return rad(23.4392911 +
              T * (-46.8150 + T * (-0.00059 + T * (0.001813))) / 3600.0);
 }
 
 // The location of the sun in the ecliptic coordinate system (in radians).
 void sunecl(double T, double* plambda, double* pbeta, double* pepsilon) {
-  double prec = 0;
-  double ret[2];
-  double epsilon0;
-  double depsilon;
-  double dpsi;
+  const double prec = 0;
 
   // Calculate the distance to the sun at time T.
   const double R = vsopr(T, prec);
@@ -131,17 +144,21 @@ void sunecl(double T, double* plambda, double* pbeta, double* pepsilon) {
   const double S = T - (0.0057755183 * R) / 365250.0;
 
   // Calculate the apparent solar position.
-  vsopp(S, prec, ret);
+  double L;
+  double B;
+  vsopp(S, prec, &L, &B);
 
   // Calculate the nutation correction.
+  double depsilon;
+  double dpsi;
   nutation(T * 10.0, &depsilon, &dpsi);
 
   // Precalculate the mean obliquity.
-  epsilon0 = obliquity(T * 10.0);
+  const double epsilon0 = obliquity(T * 10.0);
 
   // Calculate the corrected location and obliquity.
-  *plambda  = unsignedrad(ret[0] + M_PI + dpsi);
-  *pbeta    = signedrad(-ret[1]);
+  *plambda  = unsignedrad(L + M_PI + dpsi);
+  *pbeta    = signedrad(-B);
   *pepsilon = epsilon0 + depsilon;
 }
 
@@ -179,6 +196,7 @@ double zero(function f, double T0, double T1, double p) {
   return (T0 + T1) / 2.0;
 }
 
+// Returns 0 when T is a March equinox.
 double mar(double T) {
   double lambda;
   double beta;
@@ -189,6 +207,7 @@ double mar(double T) {
   return signedrad(lambda);
 }
 
+// Returns 0 when T is a June solstice.
 double jun(double T) {
   double lambda;
   double beta;
@@ -199,6 +218,7 @@ double jun(double T) {
   return signedrad(lambda - M_PI / 2.0);
 }
 
+// Return 0 when T is a September equinox.
 double sep(double T) {
   double lambda;
   double beta;
@@ -209,6 +229,7 @@ double sep(double T) {
   return signedrad(lambda - M_PI);
 }
 
+// Returns 0 when T is a December solstice.
 double dec(double T) {
   double lambda;
   double beta;
@@ -217,14 +238,4 @@ double dec(double T) {
   sunecl(T, &lambda, &beta, &epsilon);
 
   return signedrad(lambda - 3.0 * M_PI / 2.0);
-}
-
-double toT(int y, int m, int d) {
-  const int    a = (14 - m) / 12;
-  const int    b = m + 12 * a - 3;
-  const int    c = y + 4800 - a;
-  const double n =
-      d + (153 * b + 2) / 5 + 365 * c + c / 4 - c / 100 + c / 400 - 32045;
-
-  return ((n - 0.5) - 2451545.0) / 365250.0;
 }

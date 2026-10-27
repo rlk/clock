@@ -3,19 +3,16 @@
 
 typedef double (*function)(double);
 
-extern int verbose;
+double toT(int, int, int);
+
+void sunecl(double, double*, double*, double*);
+void sunequ(double, double*, double*);
 
 double zero(function, double, double, double);
-
-double toT(int, int, int);
 
 double mar(double);
 double jun(double);
 double sep(double);
 double dec(double);
-
-void sunequ(double, double*, double*);
-
-void sprintT(char*, double);
 
 #endif
