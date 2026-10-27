@@ -6,24 +6,34 @@
 #include <state.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 //------------------------------------------------------------------------------
 
+#define RD "\033[0;31m"
+#define GR "\033[0;32m"
+#define YL "\033[0;33m"
 #define BL "\033[0;34m"
+#define MG "\033[0;35m"
+#define CY "\033[0;36m"
+#define WH "\033[0;37m"
 #define NO "\033[0m"
 
 #define DQ BL "\"" NO
 #define EQ BL " == " NO
-#define NL "\n"
+#define NE BL " != " NO
 
 void _assert_streq(const char* a, const char* b, const char* file, int line) {
   if (strcmp(a, b) != 0) {
-    fprintf(stderr, "Assertion failed: \"%s\" != \"%s\", %s:%d\n",  //
+    fprintf(stderr,
+            RD "Assertion failed: " NO  //
+            DQ "%s" DQ NE DQ "%s" DQ    //
+            RD " at %s:%d\n" NO,        //
             a, b, file, line);
+    abort();
   }
-  // printf(DQ "%s" DQ EQ DQ "%s" DQ NL, a, b);
 }
 
 #define assert_streq(a, b) _assert_streq(a, b, __FILE__, __LINE__)
@@ -160,5 +170,6 @@ int main() {
 
   // test_display();
 
+  printf(GR "OK" NO "\n");
   return 0;
 }
