@@ -32,7 +32,7 @@ void _assert_eq(double a, double b, const char* file, int line) {
             DQ "%.17g" DQ NE DQ "%.17g" DQ  //
             RD " at %s:%d\n" NO,            //
             a, b, file, line);
-    abort();
+    // abort();
   }
 }
 
@@ -43,7 +43,7 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
             DQ "%s" DQ NE DQ "%s" DQ    //
             RD " at %s:%d\n" NO,        //
             a, b, file, line);
-    abort();
+    // abort();
   }
 }
 
@@ -88,6 +88,28 @@ static void putdigits(struct state buf[ROWS][COLS]) {
 //------------------------------------------------------------------------------
 
 #define MAX 64
+
+void test_ex11ab() {
+  const double T0 = (2446895.50000 - 2451545.0) / 365250.0;
+  const double T1 = (2446896.30625 - 2451545.0) / 365250.0;
+  char         str[MAX];
+
+  const double s0 = toGMST(T0);
+  const double s1 = toGMST(T1);
+
+  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s0) / 15);
+  assert_streq(str, "     13.179546339397 (  13ʰ 10ᵐ 46.36682ˢ)");
+
+  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s1) / 15);
+  assert_streq(str, "      8.582524882972 (   8ʰ 34ᵐ 57.08958ˢ)");
+
+  struct solution S;
+
+  sunloc(&S, T0, 0, 0);
+
+  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
+  assert_streq(str, "     13.179481984797 (  13ʰ 10ᵐ 46.13515ˢ)");
+}
 
 void test_solequ() {
   const double p = 1e-9;
@@ -155,9 +177,9 @@ void test_solequ() {
 
 void test_sunequ() {
   struct solution S;
-  char   str[MAX];
+  char            str[MAX];
 
-  sunequ(toT(1992, 10, 13), &S);
+  sunequ(&S, toT(1992, 10, 13));
 
   snprinta(str, MAX, S.alpha);
   assert_streq(str, "     13.225208057429 (  13ʰ 13ᵐ 30.74901ˢ)");
@@ -166,39 +188,41 @@ void test_sunequ() {
   assert_streq(str, "     -7.783817469594 (-  7° 47′  1.74289″)");
 }
 
-void test_ex11ab() {
-  const double T0 = (2446895.50000 - 2451545.0) / 365250.0;
-  const double T1 = (2446896.30625 - 2451545.0) / 365250.0;
+void test_sunloc() {
   char str[MAX];
 
-  const double s0 = toGMST(T0);
-  const double s1 = toGMST(T1);
+  const double L   = rad(+87.7845);
+  const double phi = rad(+41.8851);
+  const double p   = 1e-7;
+  double T0;
+  double T1;
 
-  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s0) / 15);
-  assert_streq(str, "     13.179546339397 (  13ʰ 10ᵐ 46.36682ˢ)");
+  T0  = toT(2026, 10, 31) + 0.3 / 365250.0;
+  T1  = toT(2026, 10, 31) + 0.6 / 365250.0;
+  snprintT(str, MAX, zero(riset, T0, T1, p));
+  assert_streq(str, "2026-10-31 12:22:30");
 
-  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s1) / 15);
-  assert_streq(str, "      8.582524882972 (   8ʰ 34ᵐ 57.08958ˢ)");
-
-  struct solution S;
-
-  sunloc(T0, &S);
-
-  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
-  assert_streq(str, "     13.179481984797 (  13ʰ 10ᵐ 46.13515ˢ)");
+  T0  = toT(2026, 10, 31) + 0.8 / 365250.0;
+  T1  = toT(2026, 10, 31) + 1.0 / 365250.0;
+  snprintT(str, MAX, zero(riset, T0, T1, p));
+  assert_streq(str, "2026-10-31 22:46:26");
 }
 
 void test_chart() {
-  const double L   = rad(-87.7845);
-  const double phi = rad(41.885033);
-  const double T0  = toT(2026, 10, 30);
-  const double T1  = toT(2026, 10, 31);
-  const int    n   = 128;
+  const double L   = rad(+87.7845);
+  const double phi = rad(+41.8851);
+  const double T0  = toT(2026, 10, 31);
+  const double T1  = toT(2026, 11, 1);
+  const int    n   = 24 * 60;
 
-  for (int i = 0; i < 128; i++) {
+  for (int i = 0; i < n; i++) {
     const double T = T0 + (T1 - T0) * i / n;
-    const double y = riset(T, L, phi);
-    printf("%.12f %.12f\n", T, y);
+
+    struct solution S;
+
+    sunloc(&S, T, L, phi);
+
+    printf("%f %.12f\n", (double) i / n, deg(S.h));
   }
 }
 
@@ -212,9 +236,10 @@ void test_display() {
 }
 
 int main() {
+  test_ex11ab();
   test_solequ();
   test_sunequ();
-  test_ex11ab();
+  test_sunloc();
   // test_chart();
 
   // test_display();

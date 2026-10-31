@@ -107,7 +107,7 @@ static double obliquity(double T) {
 }
 
 // Returns the nutation at time T in Julian centuries.
-static void nutation(double T, struct solution* S) {
+static void nutation(struct solution* S, double T) {
   double k[5];
   for (int i = 0; i < 5; i++) {
     k[i] = delaunay[i][3];
@@ -140,7 +140,7 @@ static void nutation(double T, struct solution* S) {
 }
 
 // The location of the sun in the ecliptic coordinate system (in radians).
-void sunecl(double T, struct solution* S) {
+void sunecl(struct solution* S, double T) {
   const double prec = 0;
 
   // Calculate the distance to the sun at time T.
@@ -155,7 +155,7 @@ void sunecl(double T, struct solution* S) {
   vsopp(U, prec, &L, &B);
 
   // Calculate the nutation correction.
-  nutation(T * 10.0, S);
+  nutation(S, T * 10.0);
 
   // Precalculate the mean obliquity.
   const double epsilon0 = obliquity(T * 10.0);
@@ -167,8 +167,8 @@ void sunecl(double T, struct solution* S) {
 }
 
 // The location of the sun in the equatorial coordinate system (in radians).
-void sunequ(double T, struct solution* S) {
-  sunecl(T, S);
+void sunequ(struct solution* S, double T) {
+  sunecl(S, T);
 
   S->alpha =
       atans(sin(S->lambda) * cos(S->epsilon) - tan(S->beta) * sin(S->epsilon),
@@ -177,24 +177,19 @@ void sunequ(double T, struct solution* S) {
                   cos(S->beta) * sin(S->epsilon) * sin(S->lambda));
 }
 
-void sunloc(double T, struct solution *S) {
-  sunequ(T, S);
+void sunloc(struct solution* S, double T, double L, double phi) {
+  sunequ(S, T);
 
+  // Calculate the apprent sidereal time at Greenwich.
   S->theta0 = toGMST(T) + S->dpsi * cos(S->epsilon);
 
-}
+  // Calculate the local hour angle.
+  const double H = S->theta0 - L - S->alpha;  // (p.88)
 
-double riset(double T, double L, double phi) {
-  struct solution S;
-
-  sunequ(T, &S);
-
-  const double h0 = -0.833;
-  const double cosH =
-      (sin(h0) - sin(phi) * sin(S.delta)) / (cos(phi) * cos(S.delta));
-  const double H = acos(cosH);
-
-  return H;
+  // (12.5)
+  S->A = atan2(sin(H), sin(H) / (cos(H) * sin(phi) - tan(S->delta) * cos(phi)));
+  // (12.6)
+  S->h = asin(sin(phi) * sin(S->delta) + cos(phi) * cos(S->delta) * cos(H));
 }
 
 // Returns x such that |f(x, k)| <= p. x0 < x1 are initial guesses.
@@ -220,7 +215,7 @@ double zero(function f, double T0, double T1, double p) {
 // Returns 0 when T is a March equinox.
 double mar(double T) {
   struct solution S;
-  sunecl(T, &S);
+  sunecl(&S, T);
 
   return signedrad(S.lambda);
 }
@@ -228,7 +223,7 @@ double mar(double T) {
 // Returns 0 when T is a June solstice.
 double jun(double T) {
   struct solution S;
-  sunecl(T, &S);
+  sunecl(&S, T);
 
   return signedrad(S.lambda - M_PI / 2.0);
 }
@@ -236,7 +231,7 @@ double jun(double T) {
 // Return 0 when T is a September equinox.
 double sep(double T) {
   struct solution S;
-  sunecl(T, &S);
+  sunecl(&S, T);
 
   return signedrad(S.lambda - M_PI);
 }
@@ -244,7 +239,19 @@ double sep(double T) {
 // Returns 0 when T is a December solstice.
 double dec(double T) {
   struct solution S;
-  sunecl(T, &S);
+  sunecl(&S, T);
 
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
+}
+
+//
+double riset(double T) {
+  const double L   = rad(+87.7845);
+  const double phi = rad(+41.8851);
+
+  struct solution S;
+
+  sunloc(&S, T, L, phi);
+
+  return S.h - rad(-0.8333);
 }
