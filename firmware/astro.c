@@ -38,13 +38,12 @@ double toT(int y, int m, int d) {
   return ((n - 0.5) - 2451545.0) / 365250.0;
 }
 
-// Returns the Greenwich Mean Sidereal Time for a time T in Julian millenia.
+// Returns the Greenwich Mean Sidereal Time for a time T in Julian centuries.
 double toGMST(double T) {
-  const double U = T * 10;
   return unsignedrad(rad(280.46061837 +            //
-                         U * (13185000.77005374 +  //
-                              U * (0.000387933 -   //
-                                   U * (0.0000000258331180)))));
+                         T * (13185000.77005374 +  //
+                              T * (0.000387933 -   //
+                                   T * (0.0000000258331180)))));
 }
 
 // Evaluates coefficient i of the VSOP87 theory at time T in Julian millenia.
@@ -187,7 +186,7 @@ void sunloc(solution* S, double T, double L, double phi) {
   sunequ(S, T);
 
   // Apprent sidereal time at Greenwich (p.84)
-  S->theta0 = toGMST(T) + S->dpsi * cos(S->epsilon);
+  S->theta0 = toGMST(T * 10.0) + S->dpsi * cos(S->epsilon);
 
   // Local hour angle (p.88)
   S->H = S->theta0 - L - S->alpha;

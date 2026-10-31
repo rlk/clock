@@ -90,8 +90,8 @@ static void putdigits(struct state buf[ROWS][COLS]) {
 #define MAX 64
 
 void test_ex11ab() {
-  const double T0 = (2446895.50000 - 2451545.0) / 365250.0;
-  const double T1 = (2446896.30625 - 2451545.0) / 365250.0;
+  const double T0 = (2446895.50000 - 2451545.0) / 36525.0;
+  const double T1 = (2446896.30625 - 2451545.0) / 36525.0;
   char         str[MAX];
 
   const double s0 = toGMST(T0);
@@ -105,7 +105,7 @@ void test_ex11ab() {
 
   solution S;
 
-  sunloc(&S, T0, 0, 0);
+  sunloc(&S, T0 * 0.1, 0, 0);
 
   snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
   assert_streq(str, "     13.179481984797 (  13ʰ 10ᵐ 46.13515ˢ)");
