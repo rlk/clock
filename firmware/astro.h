@@ -9,7 +9,7 @@ typedef double (*function)(double);
 double toT(int, int, int);
 double toGMST(double);
 
-struct solution {
+typedef struct {
   double beta;      // Ecliptical latitude
   double lambda;    // Ecliptical longitude
   double alpha;     // Right ascension
@@ -18,13 +18,14 @@ struct solution {
   double A;         // Azimuth
   double h;         // Altitude
   double theta0;    // Greenwich apparent sidereal time
+  double H;         // Local hour angle
   double dpsi;      // Nutation in longitude
   double depsilon;  // Nutation in obliquity
-};
+} solution;
 
-void   sunecl(struct solution*, double);
-void   sunequ(struct solution*, double);
-void   sunloc(struct solution*, double, double, double);
+void   sunecl(solution*, double);
+void   sunequ(solution*, double);
+void   sunloc(solution*, double, double, double);
 
 double zero(function, double, double, double);
 

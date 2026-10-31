@@ -103,7 +103,7 @@ void test_ex11ab() {
   snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s1) / 15);
   assert_streq(str, "      8.582524882972 (   8ʰ 34ᵐ 57.08958ˢ)");
 
-  struct solution S;
+  solution S;
 
   sunloc(&S, T0, 0, 0);
 
@@ -176,7 +176,7 @@ void test_solequ() {
 }
 
 void test_sunequ() {
-  struct solution S;
+  solution S;
   char            str[MAX];
 
   sunequ(&S, toT(1992, 10, 13));
@@ -218,7 +218,7 @@ void test_chart() {
   for (int i = 0; i < n; i++) {
     const double T = T0 + (T1 - T0) * i / n;
 
-    struct solution S;
+    solution S;
 
     sunloc(&S, T, L, phi);
 

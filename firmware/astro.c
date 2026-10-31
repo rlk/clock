@@ -38,7 +38,7 @@ double toT(int y, int m, int d) {
   return ((n - 0.5) - 2451545.0) / 365250.0;
 }
 
-// Returns the Greenwich mean sidereal time for a given Julian millenium.
+// Returns the Greenwich Mean Sidereal Time for a time T in Julian millenia.
 double toGMST(double T) {
   const double U = T * 10;
   return unsignedrad(rad(280.46061837 +            //
@@ -78,13 +78,13 @@ static double vsop(double T, int i, double prec) {
   return result;
 }
 
-// Returns the VSOP87 value R at time T in Julian millenia.
-static double vsopr(double T, double prec) {
+// Returns the Sun's radius (aka distance) at time T in Julian millenia.
+static double sunrad(double T, double prec) {
   return vsop(T, 2, prec);
 }
 
-// Returns the VSOP87 values L and B at time T in Julian millenia.
-static void vsopp(double T, double prec, double* L, double* B) {
+// Returns the Sun's position at time T in Julian millenia.
+static void sunpos(double T, double prec, double* L, double* B) {
   *L = vsop(T, 0, prec);
   *B = vsop(T, 1, prec);
 
@@ -107,7 +107,7 @@ static double obliquity(double T) {
 }
 
 // Returns the nutation at time T in Julian centuries.
-static void nutation(struct solution* S, double T) {
+static void nutation(solution* S, double T) {
   double k[5];
   for (int i = 0; i < 5; i++) {
     k[i] = delaunay[i][3];
@@ -139,57 +139,64 @@ static void nutation(struct solution* S, double T) {
   S->depsilon = rad(deps / 3600.0 / 1e4);
 }
 
-// The location of the sun in the ecliptic coordinate system (in radians).
-void sunecl(struct solution* S, double T) {
+// Calculates the position of the sun and the obliquity of Earth in the ecliptic
+// coordinate system, corrected for both aberration and nutation.
+void sunecl(solution* S, double T) {
   const double prec = 0;
 
-  // Calculate the distance to the sun at time T.
-  const double R = vsopr(T, prec);
+  // Distance to the sun at time T
+  const double R = sunrad(T, prec);
 
-  // Calculate when the light left the sun.
+  // Time when the light left the sun
   const double U = T - (0.0057755183 * R) / 365250.0;
 
-  // Calculate the apparent solar position.
+  // Sun's position, corrected for abberation
   double L;
   double B;
-  vsopp(U, prec, &L, &B);
+  sunpos(U, prec, &L, &B);
 
-  // Calculate the nutation correction.
+  // Nutation correction
   nutation(S, T * 10.0);
 
-  // Precalculate the mean obliquity.
-  const double epsilon0 = obliquity(T * 10.0);
+  // Sun's apparent eliptical longitude
+  S->lambda = unsignedrad(L + M_PI + S->dpsi);
 
-  // Calculate the corrected location and obliquity.
-  S->lambda  = unsignedrad(L + M_PI + S->dpsi);
-  S->beta    = signedrad(-B);
-  S->epsilon = epsilon0 + S->depsilon;
+  // Sun's apparent eliptical latitude
+  S->beta = signedrad(-B);
+
+  // Earth's obliquity
+  S->epsilon = obliquity(T * 10.0) + S->depsilon;
 }
 
-// The location of the sun in the equatorial coordinate system (in radians).
-void sunequ(struct solution* S, double T) {
+// Calculates the position of the sun in the equatorial coordinate system.
+void sunequ(solution* S, double T) {
   sunecl(S, T);
 
+  // Right ascension (12.3)
   S->alpha =
       atans(sin(S->lambda) * cos(S->epsilon) - tan(S->beta) * sin(S->epsilon),
             cos(S->lambda));
+
+  // Declination (12.4)
   S->delta = asin(sin(S->beta) * cos(S->epsilon) +
                   cos(S->beta) * sin(S->epsilon) * sin(S->lambda));
 }
 
-void sunloc(struct solution* S, double T, double L, double phi) {
+// Calculates he position of the sun in the local horizontal coordinate system.
+void sunloc(solution* S, double T, double L, double phi) {
   sunequ(S, T);
 
-  // Calculate the apprent sidereal time at Greenwich.
+  // Apprent sidereal time at Greenwich (p.84)
   S->theta0 = toGMST(T) + S->dpsi * cos(S->epsilon);
 
-  // Calculate the local hour angle.
-  const double H = S->theta0 - L - S->alpha;  // (p.88)
+  // Local hour angle (p.88)
+  S->H = S->theta0 - L - S->alpha;
 
-  // (12.5)
-  S->A = atan2(sin(H), sin(H) / (cos(H) * sin(phi) - tan(S->delta) * cos(phi)));
-  // (12.6)
-  S->h = asin(sin(phi) * sin(S->delta) + cos(phi) * cos(S->delta) * cos(H));
+  // Azimuth (12.5)
+  S->A = atan2(sin(S->H), cos(S->H) * sin(phi) - tan(S->delta) * cos(phi));
+
+  // Altitude (12.6)
+  S->h = asin(sin(phi) * sin(S->delta) + cos(phi) * cos(S->delta) * cos(S->H));
 }
 
 // Returns x such that |f(x, k)| <= p. x0 < x1 are initial guesses.
@@ -214,33 +221,29 @@ double zero(function f, double T0, double T1, double p) {
 
 // Returns 0 when T is a March equinox.
 double mar(double T) {
-  struct solution S;
+  solution S;
   sunecl(&S, T);
-
   return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
 double jun(double T) {
-  struct solution S;
+  solution S;
   sunecl(&S, T);
-
   return signedrad(S.lambda - M_PI / 2.0);
 }
 
-// Return 0 when T is a September equinox.
+// Returns 0 when T is a September equinox.
 double sep(double T) {
-  struct solution S;
+  solution S;
   sunecl(&S, T);
-
   return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
 double dec(double T) {
-  struct solution S;
+  solution S;
   sunecl(&S, T);
-
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
@@ -249,7 +252,7 @@ double riset(double T) {
   const double L   = rad(+87.7845);
   const double phi = rad(+41.8851);
 
-  struct solution S;
+  solution S;
 
   sunloc(&S, T, L, phi);
 
