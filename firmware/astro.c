@@ -8,9 +8,6 @@
 #include "const.h"
 #include "print.h"
 
-#define rad(a) (M_PI * (a) / 180.0)
-#define deg(a) (180.0 * (a) / M_PI)
-
 // Returns angle a in [0, 2 pi).
 static double unsignedrad(double a) {
   const double b = fmod(a, 2.0 * M_PI);
@@ -30,7 +27,7 @@ static double atans(double y, double x) {
   return unsignedrad(atan2(y, x));
 }
 
-// Returns a Julian millenium for a year, month, and day, at midnight.
+// Returns the Julian millenium for a year, month, and day, at midnight.
 double toT(int y, int m, int d) {
   const int    a = (14 - m) / 12;
   const int    b = m + 12 * a - 3;
@@ -39,6 +36,15 @@ double toT(int y, int m, int d) {
       d + (153 * b + 2) / 5 + 365 * c + c / 4 - c / 100 + c / 400 - 32045;
 
   return ((n - 0.5) - 2451545.0) / 365250.0;
+}
+
+// Returns the Greenwich mean sidereal time for a given Julian millenium.
+double toGMST(double T) {
+  const double U = T * 10;
+  return unsignedrad(rad(280.46061837 +            //
+                         U * (13185000.77005374 +  //
+                              U * (0.000387933 -   //
+                                   U * (0.0000000258331180)))));
 }
 
 // Evaluates coefficient i of the VSOP87 theory at time T in Julian millenia.
@@ -78,7 +84,7 @@ static double vsopr(double T, double prec) {
 }
 
 // Returns the VSOP87 values L and B at time T in Julian millenia.
-static void vsopp(double T, double prec, double* L, double *B) {
+static void vsopp(double T, double prec, double* L, double* B) {
   *L = vsop(T, 0, prec);
   *B = vsop(T, 1, prec);
 
@@ -94,8 +100,14 @@ static void vsopp(double T, double prec, double* L, double *B) {
   *B = signedrad(*B);
 }
 
+// Returns the mean obliquity at time T in Julian centuries.
+static double obliquity(double T) {
+  return rad(23.4392911 +
+             T * (-46.8150 + T * (-0.00059 + T * (0.001813))) / 3600.0);
+}
+
 // Returns the nutation at time T in Julian centuries.
-static void nutation(double T, double* pdeps, double* pdpsi) {
+static void nutation(double T, struct solution* S) {
   double k[5];
   for (int i = 0; i < 5; i++) {
     k[i] = delaunay[i][3];
@@ -123,57 +135,66 @@ static void nutation(double T, double* pdeps, double* pdpsi) {
   }
 
   // Convert from 0.0001" to unsigned radians.
-  *pdpsi = rad(dpsi / 3600.0 / 1e4);
-  *pdeps = rad(deps / 3600.0 / 1e4);
-}
-
-// Returns the mean obliquity at time T in Julian centuries.
-static double obliquity(double T) {
-  return rad(23.4392911 +
-             T * (-46.8150 + T * (-0.00059 + T * (0.001813))) / 3600.0);
+  S->dpsi     = rad(dpsi / 3600.0 / 1e4);
+  S->depsilon = rad(deps / 3600.0 / 1e4);
 }
 
 // The location of the sun in the ecliptic coordinate system (in radians).
-void sunecl(double T, double* plambda, double* pbeta, double* pepsilon) {
+void sunecl(double T, struct solution* S) {
   const double prec = 0;
 
   // Calculate the distance to the sun at time T.
   const double R = vsopr(T, prec);
 
   // Calculate when the light left the sun.
-  const double S = T - (0.0057755183 * R) / 365250.0;
+  const double U = T - (0.0057755183 * R) / 365250.0;
 
   // Calculate the apparent solar position.
   double L;
   double B;
-  vsopp(S, prec, &L, &B);
+  vsopp(U, prec, &L, &B);
 
   // Calculate the nutation correction.
-  double depsilon;
-  double dpsi;
-  nutation(T * 10.0, &depsilon, &dpsi);
+  nutation(T * 10.0, S);
 
   // Precalculate the mean obliquity.
   const double epsilon0 = obliquity(T * 10.0);
 
   // Calculate the corrected location and obliquity.
-  *plambda  = unsignedrad(L + M_PI + dpsi);
-  *pbeta    = signedrad(-B);
-  *pepsilon = epsilon0 + depsilon;
+  S->lambda  = unsignedrad(L + M_PI + S->dpsi);
+  S->beta    = signedrad(-B);
+  S->epsilon = epsilon0 + S->depsilon;
 }
 
 // The location of the sun in the equatorial coordinate system (in radians).
-void sunequ(double T, double* palpha, double* pdelta) {
-  double lambda;
-  double beta;
-  double epsilon;
+void sunequ(double T, struct solution* S) {
+  sunecl(T, S);
 
-  sunecl(T, &lambda, &beta, &epsilon);
+  S->alpha =
+      atans(sin(S->lambda) * cos(S->epsilon) - tan(S->beta) * sin(S->epsilon),
+            cos(S->lambda));
+  S->delta = asin(sin(S->beta) * cos(S->epsilon) +
+                  cos(S->beta) * sin(S->epsilon) * sin(S->lambda));
+}
 
-  *palpha =
-      atans(sin(lambda) * cos(epsilon) - tan(beta) * sin(epsilon), cos(lambda));
-  *pdelta =
-      asin(sin(beta) * cos(epsilon) + cos(beta) * sin(epsilon) * sin(lambda));
+void sunloc(double T, struct solution *S) {
+  sunequ(T, S);
+
+  S->theta0 = toGMST(T) + S->dpsi * cos(S->epsilon);
+
+}
+
+double riset(double T, double L, double phi) {
+  struct solution S;
+
+  sunequ(T, &S);
+
+  const double h0 = -0.833;
+  const double cosH =
+      (sin(h0) - sin(phi) * sin(S.delta)) / (cos(phi) * cos(S.delta));
+  const double H = acos(cosH);
+
+  return H;
 }
 
 // Returns x such that |f(x, k)| <= p. x0 < x1 are initial guesses.
@@ -198,44 +219,32 @@ double zero(function f, double T0, double T1, double p) {
 
 // Returns 0 when T is a March equinox.
 double mar(double T) {
-  double lambda;
-  double beta;
-  double epsilon;
+  struct solution S;
+  sunecl(T, &S);
 
-  sunecl(T, &lambda, &beta, &epsilon);
-
-  return signedrad(lambda);
+  return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
 double jun(double T) {
-  double lambda;
-  double beta;
-  double epsilon;
+  struct solution S;
+  sunecl(T, &S);
 
-  sunecl(T, &lambda, &beta, &epsilon);
-
-  return signedrad(lambda - M_PI / 2.0);
+  return signedrad(S.lambda - M_PI / 2.0);
 }
 
 // Return 0 when T is a September equinox.
 double sep(double T) {
-  double lambda;
-  double beta;
-  double epsilon;
+  struct solution S;
+  sunecl(T, &S);
 
-  sunecl(T, &lambda, &beta, &epsilon);
-
-  return signedrad(lambda - M_PI);
+  return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
 double dec(double T) {
-  double lambda;
-  double beta;
-  double epsilon;
+  struct solution S;
+  sunecl(T, &S);
 
-  sunecl(T, &lambda, &beta, &epsilon);
-
-  return signedrad(lambda - 3.0 * M_PI / 2.0);
+  return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }

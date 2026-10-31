@@ -25,6 +25,17 @@
 #define EQ BL " == " NO
 #define NE BL " != " NO
 
+void _assert_eq(double a, double b, const char* file, int line) {
+  if (a != b) {
+    fprintf(stderr,
+            RD "Assertion failed: " NO      //
+            DQ "%.17g" DQ NE DQ "%.17g" DQ  //
+            RD " at %s:%d\n" NO,            //
+            a, b, file, line);
+    abort();
+  }
+}
+
 void _assert_streq(const char* a, const char* b, const char* file, int line) {
   if (strcmp(a, b) != 0) {
     fprintf(stderr,
@@ -36,6 +47,7 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
   }
 }
 
+#define assert_eq(a, b) _assert_eq(a, b, __FILE__, __LINE__)
 #define assert_streq(a, b) _assert_streq(a, b, __FILE__, __LINE__)
 
 //------------------------------------------------------------------------------
@@ -142,17 +154,52 @@ void test_solequ() {
 }
 
 void test_sunequ() {
-  double alpha;
-  double delta;
+  struct solution S;
   char   str[MAX];
 
-  sunequ(toT(1992, 10, 13), &alpha, &delta);
+  sunequ(toT(1992, 10, 13), &S);
 
-  snprinta(str, MAX, alpha);
+  snprinta(str, MAX, S.alpha);
   assert_streq(str, "     13.225208057429 (  13ʰ 13ᵐ 30.74901ˢ)");
 
-  snprintd(str, MAX, delta);
+  snprintd(str, MAX, S.delta);
   assert_streq(str, "     -7.783817469594 (-  7° 47′  1.74289″)");
+}
+
+void test_ex11ab() {
+  const double T0 = (2446895.50000 - 2451545.0) / 365250.0;
+  const double T1 = (2446896.30625 - 2451545.0) / 365250.0;
+  char str[MAX];
+
+  const double s0 = toGMST(T0);
+  const double s1 = toGMST(T1);
+
+  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s0) / 15);
+  assert_streq(str, "     13.179546339397 (  13ʰ 10ᵐ 46.36682ˢ)");
+
+  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s1) / 15);
+  assert_streq(str, "      8.582524882972 (   8ʰ 34ᵐ 57.08958ˢ)");
+
+  struct solution S;
+
+  sunloc(T0, &S);
+
+  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
+  assert_streq(str, "     13.179481984797 (  13ʰ 10ᵐ 46.13515ˢ)");
+}
+
+void test_chart() {
+  const double L   = rad(-87.7845);
+  const double phi = rad(41.885033);
+  const double T0  = toT(2026, 10, 30);
+  const double T1  = toT(2026, 10, 31);
+  const int    n   = 128;
+
+  for (int i = 0; i < 128; i++) {
+    const double T = T0 + (T1 - T0) * i / n;
+    const double y = riset(T, L, phi);
+    printf("%.12f %.12f\n", T, y);
+  }
 }
 
 void test_display() {
@@ -167,9 +214,11 @@ void test_display() {
 int main() {
   test_solequ();
   test_sunequ();
+  test_ex11ab();
+  // test_chart();
 
   // test_display();
 
-  printf(GR "OK" NO "\n");
+  // printf(GR "OK" NO "\n");
   return 0;
 }
