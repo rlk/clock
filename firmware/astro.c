@@ -28,8 +28,8 @@ static double atans(double y, double x) {
   return unsignedrad(atan2(y, x));
 }
 
-// Returns the Julian millenium for a year, month, and day, at noon.
-double toT(int y, int m, int d) {
+// Returns the Julian millenium for a year, month, and day, from noon.
+double toT(int y, int m, double d) {
   const int    a = (14 - m) / 12;
   const int    b = m + 12 * a - 3;
   const int    c = y + 4800 - a;
@@ -259,8 +259,8 @@ static double rst(double T, const double* k) {
 // Calculate the times of the sun rise and set nearest time T.
 void sunrst(double T, const double* k, double* P, double* N) {
   const double p = 1e-7;
-  const double d = toM(0, 1, 0);
-  const double o = toM(12, 0, 0);
+  const double d = 1.0 / 365250.0 / 24.0 / 2.0;
+  const double o = 1.0 / 365250.0 / 2.0;
   const double U = secant(rst, T, T + d, k, p);
 
   if (U > T) {

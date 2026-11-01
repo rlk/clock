@@ -167,7 +167,7 @@ void test_solequ() {
 }
 
 void test_p153() {
-  const double T = toT(1992, 10, 13) - toM(12, 0, 0);
+  const double T = toT(1992, 10, 12.5);
   solution     S;
   char         str[MAX];
 
@@ -224,21 +224,20 @@ void test_season() {
 void test_chart_h() {
   const double L   = rad(+87.7845);
   const double phi = rad(+41.8851);
-  const double T   = toT(2026, 10, 31);
-  const double D0  = toM(-12, 0, 0);
-  const double D1  = toM(+12, 0, 0);
+  const double T0   = toT(2026, 10, 30.5);
+  const double T1   = toT(2026, 10, 31.5);
   const int    n   = 24 * 60;
 
   for (int i = 0; i <= n; i++) {
-    const double D = D0 + (D1 - D0) * i / n;
+    const double T = T0 + (T1 - T0) * i / n;
 
     solution S;
 
-    sunecl(&S, T + D);
-    sunequ(&S, T + D);
-    sunloc(&S, T + D, L, phi);
+    sunecl(&S, T);
+    sunequ(&S, T);
+    sunloc(&S, T, L, phi);
 
-    printf("%f %.12f\n", 24.0 * D * 365250.0, deg(S.h));
+    printf("%f %.12f\n", 24.0 * (T - T0) * 365250.0 - 12.0, deg(S.h));
   }
 }
 
@@ -279,7 +278,7 @@ int main(int argc, char** argv) {
   while ((c = getopt(argc, argv, "p")) != -1) {
     switch (c) {
       case 'p':
-        test_chart_lambda();
+        test_chart_h();
         return 0;
     }
   }

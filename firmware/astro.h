@@ -9,8 +9,7 @@ typedef double (*function)(double, const double*);
 double unsignedrad(double);
 double signedrad(double);
 
-double toT(int, int, int);
-double toM(int, int, int);
+double toT(int, int, double);
 double toGMST(double);
 
 typedef struct {
