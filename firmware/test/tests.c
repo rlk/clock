@@ -149,16 +149,16 @@ void test_solequ() {
   for (int year = 1991; year <= 2000; year++) {
     char str[MAX];
 
-    snprintT(str, MAX, zero(mar, toT(year, 3, 15), toT(year, 3, 25), p));
+    snprintT(str, MAX, bisect(mar, toT(year, 3, 15), toT(year, 3, 25), 0, p));
     assert_streq(str, want[year - 1991][0]);
 
-    snprintT(str, MAX, zero(jun, toT(year, 6, 15), toT(year, 6, 25), p));
+    snprintT(str, MAX, bisect(jun, toT(year, 6, 15), toT(year, 6, 25), 0, p));
     assert_streq(str, want[year - 1991][1]);
 
-    snprintT(str, MAX, zero(sep, toT(year, 9, 15), toT(year, 9, 25), p));
+    snprintT(str, MAX, bisect(sep, toT(year, 9, 15), toT(year, 9, 25), 0, p));
     assert_streq(str, want[year - 1991][2]);
 
-    snprintT(str, MAX, zero(dec, toT(year, 12, 15), toT(year, 12, 25), p));
+    snprintT(str, MAX, bisect(dec, toT(year, 12, 15), toT(year, 12, 25), 0, p));
     assert_streq(str, want[year - 1991][3]);
   }
 }
@@ -178,41 +178,41 @@ void test_p153() {
   assert_streq(str, "     -7.783817469594 (-  7° 47′  1.74289″)");
 }
 
-void test_sunloc() {
+void test_sunrst() {
   char str[MAX];
 
-  const double p = 1e-7;
-  double       T0;
-  double       T1;
+  const double T    = toT(2026, 10, 31);
+  const double k[2] = {rad(+87.7845), rad(+41.8851)};
 
-  T0 = toT(2026, 10, 31) + 0.0 / 365250.0;
-  T1 = toT(2026, 10, 31) + 0.2 / 365250.0;
-  snprintT(str, MAX, zero(riset, T0, T1, p));
+  double P;
+  double N;
+
+  sunrst(T, k, &P, &N);
+
+  snprintT(str, MAX, P);
+  assert_streq(str, "2026-10-30 22:47:44");
+  snprintT(str, MAX, N);
   assert_streq(str, "2026-10-31 12:22:30");
-
-  T0 = toT(2026, 10, 31) + 0.3 / 365250.0;
-  T1 = toT(2026, 10, 31) + 0.5 / 365250.0;
-  snprintT(str, MAX, zero(riset, T0, T1, p));
-  assert_streq(str, "2026-10-31 22:46:26");
 }
 
 void test_chart() {
   const double L   = rad(+87.7845);
   const double phi = rad(+41.8851);
-  const double T0  = toT(2026, 10, 31);
-  const double T1  = toT(2026, 11, 1);
+  const double T   = toT(2026, 10, 31);
+  const double D0  = toM(-12, 0, 0);
+  const double D1  = toM(+12, 0, 0);
   const int    n   = 24 * 60;
 
   for (int i = 0; i <= n; i++) {
-    const double T = T0 + (T1 - T0) * i / n;
+    const double D = D0 + (D1 - D0) * i / n;
 
     solution S;
 
-    sunecl(&S, T);
-    sunequ(&S, T);
-    sunloc(&S, T, L, phi);
+    sunecl(&S, T + D);
+    sunequ(&S, T + D);
+    sunloc(&S, T + D, L, phi);
 
-    printf("%f %.12f\n", 24.0 * i / n, deg(S.h));
+    printf("%f %.12f\n", 24.0 * D * 365250.0, deg(S.h - SUN_STD_ALT));
   }
 }
 
@@ -242,7 +242,7 @@ int main(int argc, char** argv) {
   test_ex11ab();
   test_solequ();
   test_p153();
-  test_sunloc();
+  test_sunrst();
   test_display();
 
   return 0;

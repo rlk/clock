@@ -1,5 +1,6 @@
 #include "astro.h"
 
+#include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -199,64 +200,96 @@ void sunloc(solution* S, double T, double L, double phi) {
   S->h = asin(sin(phi) * sin(S->delta) + cos(phi) * cos(S->delta) * cos(S->H));
 }
 
-// Returns x such that |f(x, k)| <= p. x0 < x1 are initial guesses.
-double zero(function f, double T0, double T1, double p) {
-  double y0 = f(T0);
-  double y1 = f(T1);
+// Returns x such that |f(x)| <= p. x0 < x1 must bound exactly one zero.
+double bisect(function f, double x0, double x1, const double *k, double p) {
+  double y0 = f(x0, k);
+  double y1 = f(x1, k);
 
-  while (T1 - T0 > 0 && p < fabs(y0)) {
-    const double Tm = (T0 + T1) / 2.0;
-    const double ym = f(Tm);
+  while (x1 - x0 > 0 && p < fabs(y0)) {
+    assert(y0 * y1 <= 0.0);
+
+    const double xm = (x0 + x1) / 2.0;
+    const double ym = f(xm, k);
 
     if (y0 < 0 == ym < 0) {
-      T0 = Tm;
+      x0 = xm;
       y0 = ym;
     } else {
-      T1 = Tm;
+      x1 = xm;
       y1 = ym;
     }
   }
-  return (T0 + T1) / 2.0;
+  return (x0 + x1) / 2.0;
+}
+
+// Returns x such that |f(x, k)| <= p.
+double secant(function f, double x0, double x1, const double *k, double p) {
+  double y0 = f(x0, k);
+  double y1 = f(x1, k);
+
+  while (p < fabs(y0)) {
+    double x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
+    double y2 = f(x2, k);
+
+    x0 = x1;
+    y0 = y1;
+    x1 = x2;
+    y1 = y2;
+  }
+  return x0;
 }
 
 // Returns 0 when T is a March equinox.
-double mar(double T) {
+double mar(double T, const double *k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
-double jun(double T) {
+double jun(double T, const double *k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda - M_PI / 2.0);
 }
 
 // Returns 0 when T is a September equinox.
-double sep(double T) {
+double sep(double T, const double *k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
-double dec(double T) {
+double dec(double T, const double *k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
 //
-double riset(double T) {
-  const double L   = rad(+87.7845);
-  const double phi = rad(+41.8851);
-
+double rst(double T, const double *k) {
   solution S;
 
   sunecl(&S, T);
   sunequ(&S, T);
-  sunloc(&S, T, L, phi);
+  sunloc(&S, T, k[0], k[1]);
 
-  return S.h - rad(-0.8333);
+  return S.h - SUN_STD_ALT;
+}
+
+//
+void sunrst(double T, const double *k, double* P, double* N) {
+  const double p = 1e-7;
+  const double d = toM(0, 1, 0);
+  const double o = toM(12, 0, 0);
+  const double U = secant(rst, T, T + d, k, p);
+
+  if (U > T) {
+    *P = secant(rst, U - o, U - o + d, k, p);
+    *N = U;
+  } else {
+    *P = U;
+    *N = secant(rst, U + o, U + o + d, k, p);
+  }
 }

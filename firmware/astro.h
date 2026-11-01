@@ -4,7 +4,9 @@
 #define rad(a) (M_PI * (a) / 180.0)
 #define deg(a) (180.0 * (a) / M_PI)
 
-typedef double (*function)(double);
+#define SUN_STD_ALT rad(-0.8333)  // (p.98)
+
+typedef double (*function)(double, const double *);
 
 double toT(int, int, int);
 double toM(int, int, int);
@@ -24,16 +26,18 @@ typedef struct {
   double H;         // Local hour angle
 } solution;
 
-void   sunecl(solution*, double);
-void   sunequ(solution*, double);
-void   sunloc(solution*, double, double, double);
+void sunecl(solution*, double);
+void sunequ(solution*, double);
+void sunloc(solution*, double, double, double);
 
-double zero(function, double, double, double);
+double bisect(function, double, double, const double *, double);
+double secant(function, double, double, const double *, double);
 
-double mar(double);
-double jun(double);
-double sep(double);
-double dec(double);
-double riset(double);
+double mar(double, const double *);
+double jun(double, const double *);
+double sep(double, const double *);
+double dec(double, const double *);
+
+void sunrst(double, const double *, double*, double*);
 
 #endif
