@@ -105,6 +105,8 @@ void test_ex11ab() {
 
   solution S;
 
+  sunecl(&S, T0 * 0.1);
+  sunequ(&S, T0 * 0.1);
   sunloc(&S, T0 * 0.1, 0, 0);
 
   snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
@@ -176,10 +178,12 @@ void test_solequ() {
 }
 
 void test_sunequ() {
-  solution S;
-  char            str[MAX];
+  const double T = toT(1992, 10, 13);
+  solution     S;
+  char         str[MAX];
 
-  sunequ(&S, toT(1992, 10, 13));
+  sunecl(&S, T);
+  sunequ(&S, T);
 
   snprinta(str, MAX, S.alpha);
   assert_streq(str, "     13.225208057429 (  13ʰ 13ᵐ 30.74901ˢ)");
@@ -191,19 +195,17 @@ void test_sunequ() {
 void test_sunloc() {
   char str[MAX];
 
-  const double L   = rad(+87.7845);
-  const double phi = rad(+41.8851);
-  const double p   = 1e-7;
-  double T0;
-  double T1;
+  const double p = 1e-7;
+  double       T0;
+  double       T1;
 
-  T0  = toT(2026, 10, 31) + 0.3 / 365250.0;
-  T1  = toT(2026, 10, 31) + 0.6 / 365250.0;
+  T0 = toT(2026, 10, 31) + 0.3 / 365250.0;
+  T1 = toT(2026, 10, 31) + 0.6 / 365250.0;
   snprintT(str, MAX, zero(riset, T0, T1, p));
   assert_streq(str, "2026-10-31 12:22:30");
 
-  T0  = toT(2026, 10, 31) + 0.8 / 365250.0;
-  T1  = toT(2026, 10, 31) + 1.0 / 365250.0;
+  T0 = toT(2026, 10, 31) + 0.8 / 365250.0;
+  T1 = toT(2026, 10, 31) + 1.0 / 365250.0;
   snprintT(str, MAX, zero(riset, T0, T1, p));
   assert_streq(str, "2026-10-31 22:46:26");
 }
@@ -215,14 +217,16 @@ void test_chart() {
   const double T1  = toT(2026, 11, 1);
   const int    n   = 24 * 60;
 
-  for (int i = 0; i < n; i++) {
+  for (int i = 0; i <= n; i++) {
     const double T = T0 + (T1 - T0) * i / n;
 
     solution S;
 
+    sunecl(&S, T);
+    sunequ(&S, T);
     sunloc(&S, T, L, phi);
 
-    printf("%f %.12f\n", (double) i / n, deg(S.h));
+    printf("%f %.12f\n", 24.0 * i / n, deg(S.h));
   }
 }
 

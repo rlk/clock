@@ -169,8 +169,6 @@ void sunecl(solution* S, double T) {
 
 // Calculates the position of the sun in the equatorial coordinate system.
 void sunequ(solution* S, double T) {
-  sunecl(S, T);
-
   // Right ascension (12.3)
   S->alpha =
       atans(sin(S->lambda) * cos(S->epsilon) - tan(S->beta) * sin(S->epsilon),
@@ -183,8 +181,6 @@ void sunequ(solution* S, double T) {
 
 // Calculates he position of the sun in the local horizontal coordinate system.
 void sunloc(solution* S, double T, double L, double phi) {
-  sunequ(S, T);
-
   // Apprent sidereal time at Greenwich (p.84)
   S->theta0 = toGMST(T * 10.0) + S->dpsi * cos(S->epsilon);
 
@@ -253,6 +249,8 @@ double riset(double T) {
 
   solution S;
 
+  sunecl(&S, T);
+  sunequ(&S, T);
   sunloc(&S, T, L, phi);
 
   return S.h - rad(-0.8333);
