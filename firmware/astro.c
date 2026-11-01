@@ -39,11 +39,6 @@ double toT(int y, int m, double d) {
   return (n - 2451545.0) / 365250.0;
 }
 
-// Returns a duration in millenia.
-double toM(int h, int m, int s) {
-  return (s + 60 * (m + 60 * h)) / 60.0 / 60.0 / 24.0 / 365250.0;
-}
-
 // Returns the Greenwich Mean Sidereal Time for a time T in Julian centuries.
 double toGMST(double T) {
   return unsignedrad(rad(280.46061837 +            //
@@ -53,7 +48,7 @@ double toGMST(double T) {
 }
 
 // Evaluates coefficient i of the VSOP87 theory at time T in Julian millenia.
-static double vsop(double T, int i, double prec) {
+static double vsop(double T, int i, double p) {
   double t[6];
 
   t[0] = 1;
@@ -76,6 +71,8 @@ static double vsop(double T, int i, double prec) {
       const double B = vsop87d_ear_k[k][1];
       const double C = vsop87d_ear_k[k][2];
 
+      if (A < p) break;
+
       x += A * cos(B + C * T);
     }
     result = result * T + x;
@@ -84,14 +81,14 @@ static double vsop(double T, int i, double prec) {
 }
 
 // Returns the Sun's radius (aka distance) at time T in Julian millenia.
-static double sunrad(double T, double prec) {
-  return vsop(T, 2, prec);
+static double sunrad(double T, double p) {
+  return vsop(T, 2, p);
 }
 
 // Returns the Sun's position at time T in Julian millenia.
-static void sunpos(double T, double prec, double* L, double* B) {
-  *L = vsop(T, 0, prec);
-  *B = vsop(T, 1, prec);
+static void sunpos(double T, double p, double* L, double* B) {
+  *L = vsop(T, 0, p);
+  *B = vsop(T, 1, p);
 
   double L1 = *L - rad(13.97 * T) - rad(0.031 * T * T);
   double c1 = cos(L1);
@@ -146,11 +143,9 @@ static void nutation(solution* S, double T) {
 
 // Calculates the position of the sun and the obliquity of Earth in the ecliptic
 // coordinate system, corrected for both aberration and nutation.
-void sunecl(solution* S, double T) {
-  const double prec = 0;
-
+void sunecl(solution* S, double T, double p) {
   // Distance to the sun at time T
-  const double R = sunrad(T, prec);
+  const double R = sunrad(T, p);
 
   // Time when the light left the sun
   const double U = T - (0.0057755183 * R) / 365250.0;
@@ -158,7 +153,7 @@ void sunecl(solution* S, double T) {
   // Sun's position, corrected for abberation
   double L;
   double B;
-  sunpos(U, prec, &L, &B);
+  sunpos(U, p, &L, &B);
 
   // Nutation correction
   nutation(S, T * 10.0);
@@ -201,13 +196,13 @@ void sunloc(solution* S, double T, double L, double phi) {
 }
 
 // Returns x such that |f(x, k)| <= p. x0 and x1 are initial guesses.
-double secant(function f, double x0, double x1, const double* k, double p) {
-  double y0 = f(x0, k);
-  double y1 = f(x1, k);
+double secant(function f, double x0, double x1, double p, const double* k) {
+  double y0 = f(x0, p, k);
+  double y1 = f(x1, p, k);
 
   while (p < fabs(y0)) {
     double x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
-    double y2 = f(x2, k);
+    double y2 = f(x2, p, k);
 
     x0 = x1;
     y0 = y1;
@@ -218,38 +213,38 @@ double secant(function f, double x0, double x1, const double* k, double p) {
 }
 
 // Returns 0 when T is a March equinox.
-static double mar(double T, const double* k) {
+static double mar(double T, double p, const double* k) {
   solution S;
-  sunecl(&S, T);
+  sunecl(&S, T, p);
   return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
-static double jun(double T, const double* k) {
+static double jun(double T, double p, const double* k) {
   solution S;
-  sunecl(&S, T);
+  sunecl(&S, T, p);
   return signedrad(S.lambda - M_PI / 2.0);
 }
 
 // Returns 0 when T is a September equinox.
-static double sep(double T, const double* k) {
+static double sep(double T, double p, const double* k) {
   solution S;
-  sunecl(&S, T);
+  sunecl(&S, T, p);
   return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
-static double dec(double T, const double* k) {
+static double dec(double T, double p, const double* k) {
   solution S;
-  sunecl(&S, T);
+  sunecl(&S, T, p);
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
 //
-static double rst(double T, const double* k) {
+static double rst(double T, double p, const double* k) {
   solution S;
 
-  sunecl(&S, T);
+  sunecl(&S, T, p);
   sunequ(&S, T);
   sunloc(&S, T, k[0], k[1]);
 
@@ -257,28 +252,26 @@ static double rst(double T, const double* k) {
 }
 
 // Calculate the times of the sun rise and set nearest time T.
-void sunrst(double T, const double* k, double* P, double* N) {
-  const double p = 1e-7;
+void sunrst(double T, double p, const double* k, double* P, double* N) {
   const double d = 1.0 / 365250.0 / 24.0 / 2.0;
   const double o = 1.0 / 365250.0 / 2.0;
-  const double U = secant(rst, T, T + d, k, p);
+  const double U = secant(rst, T, T + d, p, k);
 
   if (U > T) {
-    *P = secant(rst, U - o, U - o + d, k, p);
+    *P = secant(rst, U - o, U - o + d, p, k);
     *N = U;
   } else {
     *P = U;
-    *N = secant(rst, U + o, U + o + d, k, p);
+    *N = secant(rst, U + o, U + o + d, p, k);
   }
 }
 
 // Calculate the times of the equinoxes and solstices nearest time T.
-void season(double T, double* M, double* J, double* S, double* D) {
-  const double p = 1e-9;
-  const double d = toM(24, 0, 0);
+void season(double T, double p, double* M, double* J, double* S, double* D) {
+  const double d = 1.0 / 365250.0;
 
-  *M = secant(mar, T, T + d, NULL, p);
-  *J = secant(jun, T, T + d, NULL, p);
-  *S = secant(sep, T, T + d, NULL, p);
-  *D = secant(dec, T, T + d, NULL, p);
+  *M = secant(mar, T, T + d, p, NULL);
+  *J = secant(jun, T, T + d, p, NULL);
+  *S = secant(sep, T, T + d, p, NULL);
+  *D = secant(dec, T, T + d, p, NULL);
 }

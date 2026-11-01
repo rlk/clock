@@ -4,7 +4,7 @@
 #define rad(a) (M_PI * (a) / 180.0)
 #define deg(a) (180.0 * (a) / M_PI)
 
-typedef double (*function)(double, const double*);
+typedef double (*function)(double, double, const double*);
 
 double unsignedrad(double);
 double signedrad(double);
@@ -26,11 +26,11 @@ typedef struct {
   double H;         // Local hour angle
 } solution;
 
-void sunecl(solution*, double);
+void sunecl(solution*, double, double);
 void sunequ(solution*, double);
 void sunloc(solution*, double, double, double);
 
-void sunrst(double, const double*, double*, double*);
-void season(double, double*, double*, double*, double*);
+void sunrst(double, double, const double*, double*, double*);
+void season(double, double, double*, double*, double*, double*);
 
 #endif

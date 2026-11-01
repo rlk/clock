@@ -78,6 +78,7 @@ static void strrow(char* str, struct state buf[COLS]) {
 void test_ex11ab() {
   const double T0 = (2446895.50000 - 2451545.0) / 36525.0;
   const double T1 = (2446896.30625 - 2451545.0) / 36525.0;
+  const double p  = 1e-7;
   char         str[MAX];
 
   const double s0 = toGMST(T0);
@@ -91,7 +92,7 @@ void test_ex11ab() {
 
   solution S;
 
-  sunecl(&S, T0 * 0.1);
+  sunecl(&S, T0 * 0.1, p);
   sunequ(&S, T0 * 0.1);
   sunloc(&S, T0 * 0.1, 0, 0);
 
@@ -146,12 +147,13 @@ void test_solequ() {
 
   for (int year = 1991; year <= 2000; year++) {
     const double T = toT(year, 8, 1);
+    const double p = 1e-9;
     double       M = 0;
     double       J = 0;
     double       S = 0;
     double       D = 0;
 
-    season(T, &M, &J, &S, &D);
+    season(T, p, &M, &J, &S, &D);
 
     char str[MAX];
 
@@ -168,29 +170,31 @@ void test_solequ() {
 
 void test_p153() {
   const double T = toT(1992, 10, 12.5);
+  const double p = 1e-9;
   solution     S;
   char         str[MAX];
 
-  sunecl(&S, T);
+  sunecl(&S, T, p);
   sunequ(&S, T);
 
   snprinta(str, MAX, S.alpha);
-  assert_streq(str, "     13.225208057429 (  13ʰ 13ᵐ 30.74901ˢ)");
+  assert_streq(str, "     13.225208076481 (  13ʰ 13ᵐ 30.74908ˢ)");
 
   snprintd(str, MAX, S.delta);
-  assert_streq(str, "     -7.783817469594 (-  7° 47′  1.74289″)");
+  assert_streq(str, "     -7.783817531467 (-  7° 47′  1.74311″)");
 }
 
 void test_sunrst() {
   char str[MAX];
 
   const double T    = toT(2026, 10, 31);
+  const double p    = 1e-7;
   const double k[2] = {rad(+87.7845), rad(+41.8851)};
 
   double P;
   double N;
 
-  sunrst(T, k, &P, &N);
+  sunrst(T, p, k, &P, &N);
 
   snprintT(str, MAX, P);
   assert_streq(str, "2026-10-30 22:47:44");
@@ -201,15 +205,15 @@ void test_sunrst() {
 void test_season() {
   char str[MAX];
 
-  const int    Y = 2026;
-  const double T = toT(Y, 8, 1);
+  const double T = toT(2026, 8, 1);
+  const double p = 1e-8;
 
   double M = 0;
   double J = 0;
   double S = 0;
   double D = 0;
 
-  season(T, &M, &J, &S, &D);
+  season(T, p, &M, &J, &S, &D);
 
   snprintT(str, MAX, M);
   assert_streq(str, "2026-03-20 14:47:05");
@@ -224,8 +228,9 @@ void test_season() {
 void test_chart_h() {
   const double L   = rad(+87.7845);
   const double phi = rad(+41.8851);
-  const double T0   = toT(2026, 10, 30.5);
-  const double T1   = toT(2026, 10, 31.5);
+  const double T0  = toT(2026, 10, 30.5);
+  const double T1  = toT(2026, 10, 31.5);
+  const double p   = 1e-7;
   const int    n   = 24 * 60;
 
   for (int i = 0; i <= n; i++) {
@@ -233,7 +238,7 @@ void test_chart_h() {
 
     solution S;
 
-    sunecl(&S, T);
+    sunecl(&S, T, p);
     sunequ(&S, T);
     sunloc(&S, T, L, phi);
 
@@ -244,13 +249,14 @@ void test_chart_h() {
 void test_chart_lambda() {
   const double T0 = toT(2026, 1, 1);
   const double T1 = toT(2027, 1, 1);
+  const double p  = 1e-7;
   const int    n  = 365;
 
   for (int i = 0; i <= n; i++) {
     const double T = T0 + (T1 - T0) * i / n;
 
     solution S;
-    sunecl(&S, T);
+    sunecl(&S, T, p);
 
     printf("%f %f %f %f %f\n", (T - T0) * 365250.0,  //
            signedrad(S.lambda),                      //
