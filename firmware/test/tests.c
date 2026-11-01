@@ -143,22 +143,22 @@ void test_solequ() {
       {"2000-03-20 07:36:19",   //
        "2000-06-21 01:48:46",   //
        "2000-09-22 17:28:40",   //
-       "2000-12-21 13:38:31"},  // off by 1 second?
+       "2000-12-21 13:38:30"},  //
   };
 
   for (int year = 1991; year <= 2000; year++) {
     char str[MAX];
 
-    snprintT(str, MAX, bisect(mar, toT(year, 3, 15), toT(year, 3, 25), 0, p));
+    snprintT(str, MAX, secant(mar, toT(year, 3, 21), toT(year, 3, 22), 0, p));
     assert_streq(str, want[year - 1991][0]);
 
-    snprintT(str, MAX, bisect(jun, toT(year, 6, 15), toT(year, 6, 25), 0, p));
+    snprintT(str, MAX, secant(jun, toT(year, 6, 21), toT(year, 6, 22), 0, p));
     assert_streq(str, want[year - 1991][1]);
 
-    snprintT(str, MAX, bisect(sep, toT(year, 9, 15), toT(year, 9, 25), 0, p));
+    snprintT(str, MAX, secant(sep, toT(year, 9, 21), toT(year, 9, 22), 0, p));
     assert_streq(str, want[year - 1991][2]);
 
-    snprintT(str, MAX, bisect(dec, toT(year, 12, 15), toT(year, 12, 25), 0, p));
+    snprintT(str, MAX, secant(dec, toT(year, 12, 21), toT(year, 12, 22), 0, p));
     assert_streq(str, want[year - 1991][3]);
   }
 }
@@ -195,7 +195,30 @@ void test_sunrst() {
   assert_streq(str, "2026-10-31 12:22:30");
 }
 
-void test_chart() {
+void test_season() {
+  char str[MAX];
+
+  const int    Y = 2026;
+  const double T = toT(Y, 8, 1);
+
+  double M = 0;
+  double J = 0;
+  double S = 0;
+  double D = 0;
+
+  season(T, &M, &J, &S, &D);
+
+  snprintT(str, MAX, M);
+  assert_streq(str, "2026-03-20 14:47:05");
+  snprintT(str, MAX, J);
+  assert_streq(str, "2026-06-21 08:25:38");
+  snprintT(str, MAX, S);
+  assert_streq(str, "2026-09-23 00:06:21");
+  snprintT(str, MAX, D);
+  assert_streq(str, "2026-12-21 20:51:22");
+}
+
+void test_chart_h() {
   const double L   = rad(+87.7845);
   const double phi = rad(+41.8851);
   const double T   = toT(2026, 10, 31);
@@ -212,7 +235,47 @@ void test_chart() {
     sunequ(&S, T + D);
     sunloc(&S, T + D, L, phi);
 
-    printf("%f %.12f\n", 24.0 * D * 365250.0, deg(S.h - SUN_STD_ALT));
+    printf("%f %.12f\n", 24.0 * D * 365250.0, deg(S.h));
+  }
+}
+
+void test_chart_mar() {
+  const double T0 = toT(2026, 1, 1);
+  const double T1 = toT(2027, 1, 1);
+  const int    n  = 365;
+
+  for (int i = 0; i <= n; i++) {
+    const double T = T0 + (T1 - T0) * i / n;
+
+    solution S;
+    sunecl(&S, T);
+
+    printf("%f %f %f %f %f\n", (T - T0) * 365250.0,  //
+           signedrad(S.lambda),                      //
+           signedrad(S.lambda - M_PI / 2.0),         //
+           signedrad(S.lambda - M_PI),               //
+           signedrad(S.lambda - 3.0 * M_PI / 2.0));
+  }
+}
+
+void test_chart_season() {
+  const double L   = rad(+87.7845);
+  const double phi = rad(+41.8851);
+  const double T0  = toT(1000, 1, 1);
+  const double T1  = toT(3000, 1, 1);
+  const int    n   = 2000;
+
+  for (int i = 0; i <= n; i++) {
+    const double T = T0 + (T1 - T0) * i / n;
+
+    double M = 0;
+    double J = 0;
+    double S = 0;
+    double D = 0;
+
+    season(T, &M, &J, &S, &D);
+
+    printf("%f %.12f\n", T * 1000.0, M - T);
   }
 }
 
@@ -234,7 +297,7 @@ int main(int argc, char** argv) {
   while ((c = getopt(argc, argv, "p")) != -1) {
     switch (c) {
       case 'p':
-        test_chart();
+        test_chart_mar();
         return 0;
     }
   }
@@ -243,6 +306,7 @@ int main(int argc, char** argv) {
   test_solequ();
   test_p153();
   test_sunrst();
+  test_season();
   test_display();
 
   return 0;

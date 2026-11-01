@@ -10,16 +10,14 @@
 #include "print.h"
 
 // Returns angle a in [0, 2 pi).
-static double unsignedrad(double a) {
+double unsignedrad(double a) {
   const double b = fmod(a, 2.0 * M_PI);
   return b > 0.0 ? b : b + 2.0 * M_PI;
 }
 
 // Returns angle a in [-pi, pi).
-static double signedrad(double a) {
+double signedrad(double a) {
   const double b = remainder(a, 2.0 * M_PI);
-  if (b > +M_PI_2) return +M_PI - b;
-  if (b < -M_PI_2) return -M_PI - b;
   return b;
 }
 
@@ -65,7 +63,7 @@ static double vsop(double T, int i, double prec) {
 
   double result = 0;
 
-  for (int j = 0; j < 6; j++) {
+  for (int j = 5; j >= 0; j--) {
     double x = 0;
 
     const int o = vsop87d_ear_i[i][j][0];
@@ -78,7 +76,7 @@ static double vsop(double T, int i, double prec) {
 
       x += A * cos(B + C * T);
     }
-    result += x * t[j];
+    result = result * T + x;
   }
   return result;
 }
@@ -200,30 +198,8 @@ void sunloc(solution* S, double T, double L, double phi) {
   S->h = asin(sin(phi) * sin(S->delta) + cos(phi) * cos(S->delta) * cos(S->H));
 }
 
-// Returns x such that |f(x)| <= p. x0 < x1 must bound exactly one zero.
-double bisect(function f, double x0, double x1, const double *k, double p) {
-  double y0 = f(x0, k);
-  double y1 = f(x1, k);
-
-  while (x1 - x0 > 0 && p < fabs(y0)) {
-    assert(y0 * y1 <= 0.0);
-
-    const double xm = (x0 + x1) / 2.0;
-    const double ym = f(xm, k);
-
-    if (y0 < 0 == ym < 0) {
-      x0 = xm;
-      y0 = ym;
-    } else {
-      x1 = xm;
-      y1 = ym;
-    }
-  }
-  return (x0 + x1) / 2.0;
-}
-
 // Returns x such that |f(x, k)| <= p.
-double secant(function f, double x0, double x1, const double *k, double p) {
+double secant(function f, double x0, double x1, const double* k, double p) {
   double y0 = f(x0, k);
   double y1 = f(x1, k);
 
@@ -240,35 +216,35 @@ double secant(function f, double x0, double x1, const double *k, double p) {
 }
 
 // Returns 0 when T is a March equinox.
-double mar(double T, const double *k) {
+double mar(double T, const double* k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
-double jun(double T, const double *k) {
+double jun(double T, const double* k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda - M_PI / 2.0);
 }
 
 // Returns 0 when T is a September equinox.
-double sep(double T, const double *k) {
+double sep(double T, const double* k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
-double dec(double T, const double *k) {
+double dec(double T, const double* k) {
   solution S;
   sunecl(&S, T);
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
 //
-double rst(double T, const double *k) {
+double rst(double T, const double* k) {
   solution S;
 
   sunecl(&S, T);
@@ -279,7 +255,7 @@ double rst(double T, const double *k) {
 }
 
 //
-void sunrst(double T, const double *k, double* P, double* N) {
+void sunrst(double T, const double* k, double* P, double* N) {
   const double p = 1e-7;
   const double d = toM(0, 1, 0);
   const double o = toM(12, 0, 0);
@@ -292,4 +268,15 @@ void sunrst(double T, const double *k, double* P, double* N) {
     *P = U;
     *N = secant(rst, U + o, U + o + d, k, p);
   }
+}
+
+//
+void season(double T, double* M, double* J, double *S, double *D) {
+  const double p = 1e-9;
+  const double d = toM(24, 0, 0);
+
+  *M = secant(mar, T, T + d, NULL, p);
+  *J = secant(jun, T, T + d, NULL, p);
+  *S = secant(sep, T, T + d, NULL, p);
+  *D = secant(dec, T, T + d, NULL, p);
 }

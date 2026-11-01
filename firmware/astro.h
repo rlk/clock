@@ -6,7 +6,10 @@
 
 #define SUN_STD_ALT rad(-0.8333)  // (p.98)
 
-typedef double (*function)(double, const double *);
+typedef double (*function)(double, const double*);
+
+double unsignedrad(double);
+double signedrad(double);
 
 double toT(int, int, int);
 double toM(int, int, int);
@@ -30,14 +33,15 @@ void sunecl(solution*, double);
 void sunequ(solution*, double);
 void sunloc(solution*, double, double, double);
 
-double bisect(function, double, double, const double *, double);
-double secant(function, double, double, const double *, double);
+double bisect(function, double, double, const double*, double);
+double secant(function, double, double, const double*, double);
 
-double mar(double, const double *);
-double jun(double, const double *);
-double sep(double, const double *);
-double dec(double, const double *);
+double mar(double, const double*);
+double jun(double, const double*);
+double sep(double, const double*);
+double dec(double, const double*);
 
-void sunrst(double, const double *, double*, double*);
+void sunrst(double, const double*, double*, double*);
+void season(double, double*, double*, double*, double*);
 
 #endif

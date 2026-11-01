@@ -6,6 +6,4 @@
 
 bool sunriseset(time_t, double, double, time_t*, time_t*);
 
-void season(time_t, time_t*, const char**, time_t*, const char**);
-
 #endif

@@ -153,7 +153,7 @@ static double find_longitude(double jd, double target) {
 }
 
 // Find equinox and solstice nearest the given epoch
-void season(time_t epoch,                               //
+static void season(time_t epoch,                               //
             time_t* prev_time, const char** prev_name,  //
             time_t* next_time, const char** next_name) {
   static const double longitude[6] = {270.0, 0.0, 90.0, 180.0, 270.0, 0.0};
