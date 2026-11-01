@@ -100,8 +100,6 @@ void test_ex11ab() {
 }
 
 void test_solequ() {
-  const double p = 1e-9;
-
   // Astronomical Algorithms, Meeus (1991) Table 26.E
   const char* want[10][4] = {
       {"1991-03-21 03:02:55",   // off by 1 second!?
@@ -147,18 +145,23 @@ void test_solequ() {
   };
 
   for (int year = 1991; year <= 2000; year++) {
+    const double T = toT(year, 8, 1);
+    double       M = 0;
+    double       J = 0;
+    double       S = 0;
+    double       D = 0;
+
+    season(T, &M, &J, &S, &D);
+
     char str[MAX];
 
-    snprintT(str, MAX, secant(mar, toT(year, 3, 21), toT(year, 3, 22), 0, p));
+    snprintT(str, MAX, M);
     assert_streq(str, want[year - 1991][0]);
-
-    snprintT(str, MAX, secant(jun, toT(year, 6, 21), toT(year, 6, 22), 0, p));
+    snprintT(str, MAX, J);
     assert_streq(str, want[year - 1991][1]);
-
-    snprintT(str, MAX, secant(sep, toT(year, 9, 21), toT(year, 9, 22), 0, p));
+    snprintT(str, MAX, S);
     assert_streq(str, want[year - 1991][2]);
-
-    snprintT(str, MAX, secant(dec, toT(year, 12, 21), toT(year, 12, 22), 0, p));
+    snprintT(str, MAX, D);
     assert_streq(str, want[year - 1991][3]);
   }
 }
@@ -239,7 +242,7 @@ void test_chart_h() {
   }
 }
 
-void test_chart_mar() {
+void test_chart_lambda() {
   const double T0 = toT(2026, 1, 1);
   const double T1 = toT(2027, 1, 1);
   const int    n  = 365;
@@ -255,27 +258,6 @@ void test_chart_mar() {
            signedrad(S.lambda - M_PI / 2.0),         //
            signedrad(S.lambda - M_PI),               //
            signedrad(S.lambda - 3.0 * M_PI / 2.0));
-  }
-}
-
-void test_chart_season() {
-  const double L   = rad(+87.7845);
-  const double phi = rad(+41.8851);
-  const double T0  = toT(1000, 1, 1);
-  const double T1  = toT(3000, 1, 1);
-  const int    n   = 2000;
-
-  for (int i = 0; i <= n; i++) {
-    const double T = T0 + (T1 - T0) * i / n;
-
-    double M = 0;
-    double J = 0;
-    double S = 0;
-    double D = 0;
-
-    season(T, &M, &J, &S, &D);
-
-    printf("%f %.12f\n", T * 1000.0, M - T);
   }
 }
 
@@ -297,7 +279,7 @@ int main(int argc, char** argv) {
   while ((c = getopt(argc, argv, "p")) != -1) {
     switch (c) {
       case 'p':
-        test_chart_mar();
+        test_chart_lambda();
         return 0;
     }
   }

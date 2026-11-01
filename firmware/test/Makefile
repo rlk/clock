@@ -4,8 +4,8 @@ INC= ..
 
 .PHONY: plot diff
 
-tests : $(SRC)
-	cc -g -o tests $^ -I$(INC)
+tests : $(SRC) ../astro.h ../print.h
+	cc -g -o tests $(SRC) -I$(INC)
 
 test : run
 
