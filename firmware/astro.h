@@ -7,11 +7,14 @@
 typedef double (*function)(double);
 
 double toT(int, int, int);
+double toM(int, int, int);
 double toGMST(double);
 
 typedef struct {
-  double beta;      // Ecliptical latitude
+  double dpsi;      // Nutation in longitude
+  double depsilon;  // Nutation in obliquity
   double lambda;    // Ecliptical longitude
+  double beta;      // Ecliptical latitude
   double alpha;     // Right ascension
   double delta;     // Declination
   double epsilon;   // Obliquity
@@ -19,8 +22,6 @@ typedef struct {
   double h;         // Altitude
   double theta0;    // Greenwich apparent sidereal time
   double H;         // Local hour angle
-  double dpsi;      // Nutation in longitude
-  double depsilon;  // Nutation in obliquity
 } solution;
 
 void   sunecl(solution*, double);

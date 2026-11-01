@@ -16,4 +16,4 @@ diff : tests
 	./tests | git --no-pager diff --no-index --word-diff=color --word-diff-regex=[0-9]* solstice-equinox-1991-2000.txt - || true
 
 plot : tests
-	./tests | ./plot
+	./tests -p | ./plot

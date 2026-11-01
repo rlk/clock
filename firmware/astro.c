@@ -27,7 +27,7 @@ static double atans(double y, double x) {
   return unsignedrad(atan2(y, x));
 }
 
-// Returns the Julian millenium for a year, month, and day, at midnight.
+// Returns the Julian millenium for a year, month, and day, at noon.
 double toT(int y, int m, int d) {
   const int    a = (14 - m) / 12;
   const int    b = m + 12 * a - 3;
@@ -35,7 +35,12 @@ double toT(int y, int m, int d) {
   const double n =
       d + (153 * b + 2) / 5 + 365 * c + c / 4 - c / 100 + c / 400 - 32045;
 
-  return ((n - 0.5) - 2451545.0) / 365250.0;
+  return (n - 2451545.0) / 365250.0;
+}
+
+// Returns a duration in millenia.
+double toM(int h, int m, int s) {
+  return (s + 60 * (m + 60 * h)) / 60.0 / 60.0 / 24.0 / 365250.0;
 }
 
 // Returns the Greenwich Mean Sidereal Time for a time T in Julian centuries.
