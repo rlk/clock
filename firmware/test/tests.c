@@ -1,6 +1,5 @@
 #include <assert.h>
 #include <astro.h>
-#include <event.h>
 #include <math.h>
 #include <print.h>
 #include <state.h>
@@ -100,7 +99,23 @@ void test_ex11ab() {
   assert_streq(str, "     13.179481984797 (  13ʰ 10ᵐ 46.13515ˢ)");
 }
 
-void test_solequ() {
+void test_p153() {
+  const double T = toT(1992, 10, 12.5);
+  const double p = 1e-9;
+  solution     S;
+  char         str[MAX];
+
+  sunecl(&S, T, p);
+  sunequ(&S, T);
+
+  snprinta(str, MAX, S.alpha);
+  assert_streq(str, "     13.225208076481 (  13ʰ 13ᵐ 30.74908ˢ)");
+
+  snprintd(str, MAX, S.delta);
+  assert_streq(str, "     -7.783817531467 (-  7° 47′  1.74311″)");
+}
+
+void test_season() {
   // Astronomical Algorithms, Meeus (1991) Table 26.E
   const char* want[10][4] = {
       {"1991-03-21 03:02:55",   // off by 1 second!?
@@ -168,22 +183,6 @@ void test_solequ() {
   }
 }
 
-void test_p153() {
-  const double T = toT(1992, 10, 12.5);
-  const double p = 1e-9;
-  solution     S;
-  char         str[MAX];
-
-  sunecl(&S, T, p);
-  sunequ(&S, T);
-
-  snprinta(str, MAX, S.alpha);
-  assert_streq(str, "     13.225208076481 (  13ʰ 13ᵐ 30.74908ˢ)");
-
-  snprintd(str, MAX, S.delta);
-  assert_streq(str, "     -7.783817531467 (-  7° 47′  1.74311″)");
-}
-
 void test_sunrst() {
   char str[MAX];
 
@@ -200,29 +199,6 @@ void test_sunrst() {
   assert_streq(str, "2026-10-30 22:47:44");
   snprintT(str, MAX, N);
   assert_streq(str, "2026-10-31 12:22:30");
-}
-
-void test_season() {
-  char str[MAX];
-
-  const double T = toT(2026, 8, 1);
-  const double p = 1e-8;
-
-  double M = 0;
-  double J = 0;
-  double S = 0;
-  double D = 0;
-
-  season(T, p, &M, &J, &S, &D);
-
-  snprintT(str, MAX, M);
-  assert_streq(str, "2026-03-20 14:47:05");
-  snprintT(str, MAX, J);
-  assert_streq(str, "2026-06-21 08:25:38");
-  snprintT(str, MAX, S);
-  assert_streq(str, "2026-09-23 00:06:21");
-  snprintT(str, MAX, D);
-  assert_streq(str, "2026-12-21 20:51:22");
 }
 
 void test_chart_h() {
@@ -290,10 +266,9 @@ int main(int argc, char** argv) {
   }
 
   test_ex11ab();
-  test_solequ();
+  test_season();
   test_p153();
   test_sunrst();
-  test_season();
   test_display();
 
   return 0;

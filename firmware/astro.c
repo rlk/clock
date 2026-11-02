@@ -18,8 +18,7 @@ double unsignedrad(double a) {
 
 // Returns angle a in [-pi, pi).
 double signedrad(double a) {
-  const double b = remainder(a, 2.0 * M_PI);
-  return b;
+  return remainder(a, 2.0 * M_PI);
 }
 
 // Returns atan2 in [0, 2 pi).
@@ -179,7 +178,7 @@ void sunequ(solution* S, double T) {
                   cos(S->beta) * sin(S->epsilon) * sin(S->lambda));
 }
 
-// Calculates he position of the sun in the local horizontal coordinate system.
+// Calculates the position of the sun in the local horizontal coordinate system.
 void sunloc(solution* S, double T, double L, double phi) {
   // Apprent sidereal time at Greenwich (p.84)
   S->theta0 = toGMST(T * 10.0) + S->dpsi * cos(S->epsilon);

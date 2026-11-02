@@ -38,21 +38,3 @@ void snprintT(char* str, size_t size, double T) {
   snprintf(str, size, "%04d-%02d-%02d %02d:%02d:%02d", tm->tm_year + 1900,
            tm->tm_mon + 1, tm->tm_mday, tm->tm_hour, tm->tm_min, tm->tm_sec);
 }
-
-#if 0
-void printa(const char* label, double angle) {
-  print3("%10s = %20.12f (%c%3d° %2d′ %8.5f″)\n", label, angle);
-}
-
-void printt(const char* label, double angle) {
-  print3("%10s = %20.12f (%c%3dʰ %2dᵐ %8.5fˢ)\n", label, angle / 15.0);
-}
-
-void printk(const char* label, double value) {
-  printf("%10s = %20.12f\n", label, value);
-}
-
-void printd(const char* label, int value) {
-  printf("%10s = %7d\n", label, value);
-}
-#endif
