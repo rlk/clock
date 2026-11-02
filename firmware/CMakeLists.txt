@@ -31,7 +31,7 @@ project(clock C CXX ASM)
 
 pico_sdk_init()
 
-add_executable(clock clock.c state.c)
+add_executable(clock astro.c clock.c const.c state.c)
 
 pico_set_program_name(clock "clock")
 pico_add_extra_outputs(clock)

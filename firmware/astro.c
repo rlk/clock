@@ -7,7 +7,6 @@
 #include <time.h>
 
 #include "const.h"
-#include "print.h"
 
 #define SUN_STD_ALT rad(-0.8333)  // (p.98)
 
@@ -240,7 +239,7 @@ static double dec(double T, double p, const double* k) {
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
-//
+// Returns 0 when T is a sunrise or sunset.
 static double rst(double T, double p, const double* k) {
   solution S;
 
