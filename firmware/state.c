@@ -125,9 +125,9 @@ void switched(bool b) {
 }
 
 void selected(int d) {
-  index += d;
+  value += d;
 }
 
 void adjusted(int d) {
-  value += d;
+  index += d;
 }

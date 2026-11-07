@@ -41,9 +41,10 @@
 #define SELA_PIN 26  // select rotary encoder
 #define SELB_PIN 27  // select rotary encoder
 
-#define TICK_DELAY 10000     // tick delay in microseconds
-#define DEBOUNCE_DELAY 2000  // debounce delay in microseconds
-#define PIO_CLOCK 2          // PIO clock clock rate in MHz
+#define TICK_DELAY 10000          // tick delay in µs
+#define RTRY_DEBOUNCE_DELAY 500   // Rotary encoder debounce delay in µs
+#define SWCH_DEBOUNCE_DELAY 5000  // Switch debounce delay in µs
+#define PIO_CLOCK 2               // PIO clock clock rate in MHz
 
 //------------------------------------------------------------------------------
 
@@ -60,8 +61,8 @@ static const struct map bufmap[] = {
 };
 
 static struct state buffer[ROWS][COLS];
-static uint16_t command[DEVICES][MAXC];
-static int commands;
+static uint16_t     command[DEVICES][MAXC];
+static int          commands;
 
 static uint sm;
 
@@ -218,7 +219,7 @@ static void gpio_irq(uint gpio, uint32_t events) {
         swch = state;
         switched(state);
         gpio_set_irq_enabled(SWCH_PIN, GPIO_IRQ_EDGE, false);
-        add_alarm_in_us(DEBOUNCE_DELAY, swch_irq_enable, NULL, true);
+        add_alarm_in_us(SWCH_DEBOUNCE_DELAY, swch_irq_enable, NULL, true);
       }
       break;
     case SELA_PIN:
@@ -226,7 +227,7 @@ static void gpio_irq(uint gpio, uint32_t events) {
         sela = state;
         select_event((sela << 1) | selb);
         gpio_set_irq_enabled(SELA_PIN, GPIO_IRQ_EDGE, false);
-        add_alarm_in_us(DEBOUNCE_DELAY, sela_irq_enable, NULL, true);
+        add_alarm_in_us(RTRY_DEBOUNCE_DELAY, sela_irq_enable, NULL, true);
       }
       break;
     case SELB_PIN:
@@ -234,7 +235,7 @@ static void gpio_irq(uint gpio, uint32_t events) {
         selb = state;
         select_event((sela << 1) | selb);
         gpio_set_irq_enabled(SELB_PIN, GPIO_IRQ_EDGE, false);
-        add_alarm_in_us(DEBOUNCE_DELAY, selb_irq_enable, NULL, true);
+        add_alarm_in_us(RTRY_DEBOUNCE_DELAY, selb_irq_enable, NULL, true);
       }
       break;
     case ADJA_PIN:
@@ -242,7 +243,7 @@ static void gpio_irq(uint gpio, uint32_t events) {
         adja = state;
         adjust_event((adja << 1) | adjb);
         gpio_set_irq_enabled(ADJA_PIN, GPIO_IRQ_EDGE, false);
-        add_alarm_in_us(DEBOUNCE_DELAY, adja_irq_enable, NULL, true);
+        add_alarm_in_us(RTRY_DEBOUNCE_DELAY, adja_irq_enable, NULL, true);
       }
       break;
     case ADJB_PIN:
@@ -250,7 +251,7 @@ static void gpio_irq(uint gpio, uint32_t events) {
         adjb = state;
         adjust_event((adja << 1) | adjb);
         gpio_set_irq_enabled(ADJB_PIN, GPIO_IRQ_EDGE, false);
-        add_alarm_in_us(DEBOUNCE_DELAY, adjb_irq_enable, NULL, true);
+        add_alarm_in_us(RTRY_DEBOUNCE_DELAY, adjb_irq_enable, NULL, true);
       }
       break;
   }
@@ -263,7 +264,7 @@ bool init() {
 
   sm = pio_claim_unused_sm(pio0, true);
 
-  uint offset = pio_add_program(pio0, &parallel_program);
+  uint  offset = pio_add_program(pio0, &parallel_program);
   float clkdiv = (float) clock_get_hz(clk_sys) / 1000000.0f / PIO_CLOCK;
 
   parallel_program_init(pio0, sm, offset, clkdiv, TX0_PIN, CS0_PIN, CK0_PIN);
@@ -288,13 +289,15 @@ bool init() {
   adja = gpio_get(ADJA_PIN);
   adjb = gpio_get(ADJB_PIN);
 
+  switched(swch);
+
   select_state = (sela << 1) | selb;
   select_count = 0;
-  select_prev = 0;
+  select_prev  = 0;
 
   adjust_state = (adja << 1) | adjb;
   adjust_count = 0;
-  adjust_prev = 0;
+  adjust_prev  = 0;
 
   gpio_set_irq_callback(gpio_irq);
 
