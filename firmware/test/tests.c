@@ -52,26 +52,6 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
 
 //------------------------------------------------------------------------------
 
-static void clearall(struct state buf[ROWS][COLS]) {
-  for (int r = 0; r < ROWS; r++) {
-    for (int c = 0; c < COLS; c++) {
-      buf[r][c].dot       = 0;
-      buf[r][c].digit     = ' ';
-      buf[r][c].intensity = 3;
-    }
-  }
-}
-
-static void strrow(char* str, struct state buf[COLS]) {
-  int c;
-  for (c = 0; c < COLS; c++) {
-    str[c] = buf[c].digit;
-  }
-  str[c] = '\0';
-}
-
-//------------------------------------------------------------------------------
-
 #define MAX 64
 
 void test_ex11ab() {
@@ -245,16 +225,16 @@ void test_chart_lambda() {
 void test_display() {
   struct state buf[ROWS][COLS];
   char         str[COLS + 1];
-  time_t       epoch = 1791997200;
+  time_t       time = 1791997200;
 
-  clearall(buf);
-  fill(epoch, buf);
+  state_clear(buf);
+  state_fill(buf, time);
 
-  strrow(str, buf[0]);
+  state_digits(buf[0], str);
   assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
-  strrow(str, buf[1]);
+  state_digits(buf[1], str);
   assert_streq(str, "WED OCT 14 2026 12 00 00 CDT    ");
-  strrow(str, buf[2]);
+  state_digits(buf[2], str);
   assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
 }
 

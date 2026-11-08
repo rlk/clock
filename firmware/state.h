@@ -14,7 +14,12 @@ struct state
     unsigned int intensity : 4;
 };
 
-void fill(time_t epoch, struct state buffer[ROWS][COLS]);
+void state_digits(struct state *, char*);
+void state_dots(struct state *, char*);
+
+void state_fill(struct state buf[ROWS][COLS], time_t time);
+void state_clear(struct state buf[ROWS][COLS]);
+
 void switched(bool);
 void selected(int);
 void adjusted(int);

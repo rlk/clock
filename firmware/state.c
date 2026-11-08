@@ -45,36 +45,62 @@ static const char daystr[7][4] = {
 
 //------------------------------------------------------------------------------
 
-void state_dec(int d, int n, struct state* buf) {
+void state_clear(struct state buf[ROWS][COLS]) {
+  for (int r = 0; r < ROWS; r++) {
+    for (int c = 0; c < COLS; c++) {
+      buf[r][c].dot       = 0;
+      buf[r][c].digit     = ' ';
+      buf[r][c].intensity = 3;
+    }
+  }
+}
+
+void state_digits(struct state *buf, char* str) {
+  int c;
+  for (c = 0; c < COLS; c++) {
+    str[c] = buf[c].digit;
+  }
+  str[c] = '\0';
+}
+
+void state_dots(struct state *buf, char* str) {
+  int c;
+  for (c = 0; c < COLS; c++) {
+    str[c] = buf[c].dot ? '.' : ' ';
+  }
+  str[c] = '\0';
+}
+
+void state_dec(struct state *buf, int d, int n) {
   for (int i = 0; i < n; i++, d /= 10) {
     buf[n - i - 1].digit = '0' + d % 10;
   }
 }
 
-void state_str(const char* str, struct state* buf) {
+void state_str(struct state *buf, const char* str) {
   for (int i = 0; str[i]; i++) {
     buf[i].digit = str[i];
   }
 }
 
-static void state_time(time_t time, struct state* buf) {
+void state_time(struct state *buf, time_t time) {
   struct tm tm;
 
   localtime_r(&time, &tm);
 
   tm.tm_year += 1900;
 
-  state_str(daystr[tm.tm_wday], buf + 0);
-  state_str(monstr[tm.tm_mon], buf + 4);
-  state_dec(tm.tm_mday, 2, buf + 8);
-  state_dec(tm.tm_year, 4, buf + 11);
-  state_dec(tm.tm_hour, 2, buf + 16);
-  state_dec(tm.tm_min, 2, buf + 19);
-  state_dec(tm.tm_sec, 2, buf + 22);
-  state_str(tm.tm_zone, buf + 25);
+  state_str(buf + 0, daystr[tm.tm_wday]);
+  state_str(buf + 4, monstr[tm.tm_mon]);
+  state_dec(buf + 8, tm.tm_mday, 2);
+  state_dec(buf + 11, tm.tm_year, 4);
+  state_dec(buf + 16, tm.tm_hour, 2);
+  state_dec(buf + 19, tm.tm_min, 2);
+  state_dec(buf + 22, tm.tm_sec, 2);
+  state_str(buf + 25, tm.tm_zone);
 }
 
-void fill(time_t current, struct state buf[ROWS][COLS]) {
+void state_fill(struct state buf[ROWS][COLS], time_t current) {
   if (set) {
     for (int r = 0; r < ROWS; r++) {
       for (int c = 0; c < COLS; c++) {
@@ -92,9 +118,9 @@ void fill(time_t current, struct state buf[ROWS][COLS]) {
       }
     }
 
-    state_time(next_sun_cross, buf[0]);
-    state_time(current, buf[1]);
-    state_time(prev_sun_cross, buf[2]);
+    state_time(buf[0], next_sun_cross);
+    state_time(buf[1], current);
+    state_time(buf[2], prev_sun_cross);
   }
 }
 
