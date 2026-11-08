@@ -7,7 +7,7 @@ INC= ..
 tests : $(SRC) ../astro.h ../print.h
 	cc -g -o tests $(SRC) -I$(INC)
 
-test : plot
+test : run
 
 run : tests
 	./tests

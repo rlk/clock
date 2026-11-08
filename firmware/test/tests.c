@@ -249,12 +249,19 @@ void test_display() {
 
   clearall(buf);
   fill(epoch, buf);
-  strrow(str, buf[1]);
 
-  assert_streq(str, "Current WED OCT 14 2026 12 00 00");
+  strrow(str, buf[0]);
+  assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
+  strrow(str, buf[1]);
+  assert_streq(str, "WED OCT 14 2026 12 00 00 CDT    ");
+  strrow(str, buf[2]);
+  assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
 }
 
 int main(int argc, char** argv) {
+  setenv("TZ", "America/Chicago", 1);
+  tzset();
+
   int c;
 
   while ((c = getopt(argc, argv, "p")) != -1) {
