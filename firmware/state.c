@@ -87,6 +87,20 @@ static void recalculate() {
 
 //------------------------------------------------------------------------------
 
+static char put(struct state* s, char c) {
+  switch (c) {
+    case '0':
+      s->digit = 'O';
+      break;
+    case '5':
+      s->digit = 'S';
+      break;
+    default:
+      s->digit = c;
+      break;
+  }
+}
+
 void state_clear(struct state buf[ROWS][COLS]) {
   for (int r = 0; r < ROWS; r++) {
     for (int c = 0; c < COLS; c++) {
@@ -115,13 +129,13 @@ void state_dots(struct state* buf, char* str) {
 
 void state_dec(struct state* buf, int d, int n) {
   for (int i = 0; i < n; i++, d /= 10) {
-    buf[n - i - 1].digit = '0' + d % 10;
+    put(buf + n - i - 1, '0' + d % 10);
   }
 }
 
 void state_str(struct state* buf, const char* str) {
   for (int i = 0; str[i]; i++) {
-    buf[i].digit = str[i];
+    put(buf + i, str[i]);
   }
 }
 
