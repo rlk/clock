@@ -98,9 +98,7 @@ void pio_put() {
 }
 
 bool tick(repeating_timer_t* timer) {
-  time_t now = time(NULL);
-
-  fill(now, buffer);
+  state_fill(buffer, time(NULL));
 
   for (int d = 0; d < DEVICES; d++) {
     int n = 0;
@@ -181,6 +179,16 @@ static void adjust_event(int state) {
   }
 }
 
+static void switch_event(int state) {
+  absolute_time_t a = get_absolute_time();
+  switched(state);
+  absolute_time_t b = get_absolute_time();
+
+  int64_t d = absolute_time_diff_us(a, b);
+
+  printf("%lld µs\n", (long long) d);
+}
+
 //------------------------------------------------------------------------------
 
 #define GPIO_IRQ_EDGE (GPIO_IRQ_EDGE_RISE | GPIO_IRQ_EDGE_FALL)
@@ -217,7 +225,7 @@ static void gpio_irq(uint gpio, uint32_t events) {
     case SWCH_PIN:
       if (swch != (state = gpio_get(SWCH_PIN))) {
         swch = state;
-        switched(state);
+        switch_event(swch);
         gpio_set_irq_enabled(SWCH_PIN, GPIO_IRQ_EDGE, false);
         add_alarm_in_us(SWCH_DEBOUNCE_DELAY, swch_irq_enable, NULL, true);
       }
@@ -289,7 +297,7 @@ bool init() {
   adja = gpio_get(ADJA_PIN);
   adjb = gpio_get(ADJB_PIN);
 
-  switched(swch);
+  // switched(swch);
 
   select_state = (sela << 1) | selb;
   select_count = 0;

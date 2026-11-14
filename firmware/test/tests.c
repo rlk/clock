@@ -95,7 +95,7 @@ void test_p153() {
   assert_streq(str, "     -7.783817531467 (-  7° 47′  1.74311″)");
 }
 
-void test_season() {
+void test_colure() {
   // Astronomical Algorithms, Meeus (1991) Table 26.E
   const char* want[10][4] = {
       {"1991-03-21 03:02:55",   // off by 1 second!?
@@ -148,7 +148,7 @@ void test_season() {
     double       S = 0;
     double       D = 0;
 
-    season(T, p, &M, &J, &S, &D);
+    colure(T, p, &M, &J, &S, &D);
 
     char str[MAX];
 
@@ -179,6 +179,23 @@ void test_sunrst() {
   assert_streq(str, "2026-10-30 22:47:44");
   snprintT(str, MAX, N);
   assert_streq(str, "2026-10-31 12:22:30");
+}
+
+void test_season() {
+  char str[MAX];
+
+  const double T = toT(2026, 10, 31);
+  const double p = 1e-9;
+
+  double P;
+  double N;
+
+  season(T, p, &P, &N);
+
+  snprintT(str, MAX, P);
+  assert_streq(str, "2026-09-23 00:06:21");
+  snprintT(str, MAX, N);
+  assert_streq(str, "2026-12-21 20:51:22");
 }
 
 void test_chart_h() {
@@ -222,6 +239,36 @@ void test_chart_lambda() {
   }
 }
 
+void test_chart_seasons() {
+  const double T0 = toT(2026, 1, 1);
+  const double T1 = toT(2027, 1, 1);
+  const double p  = 1e-7;
+  const int    n  = 365;
+
+  for (int i = 0; i <= n; i++) {
+    const double T = T0 + (T1 - T0) * i / n;
+
+    const double M0 = mar(T, p, NULL);
+    const double J0 = jun(T, p, NULL);
+    const double S0 = sep(T, p, NULL);
+    const double D0 = dec(T, p, NULL);
+
+    double M1;
+    double J1;
+    double S1;
+    double D1;
+
+    colure(T, p, &M1, &J1, &S1, &D1);
+    M1 = (M1 - T0) * 1000.0;
+    J1 = (J1 - T0) * 1000.0;
+    S1 = (S1 - T0) * 1000.0;
+    D1 = (D1 - T0) * 1000.0;
+    printf("%f %f %f %f %f %f %f %f %f\n", (T - T0) * 365250.0,  //
+           signedrad(M0), signedrad(J0), signedrad(S0), signedrad(D0), M1, J1,
+           S1, D1);
+  }
+}
+
 void test_display() {
   struct state buf[ROWS][COLS];
   char         str[COLS + 1];
@@ -247,15 +294,16 @@ int main(int argc, char** argv) {
   while ((c = getopt(argc, argv, "p")) != -1) {
     switch (c) {
       case 'p':
-        test_chart_h();
+        test_chart_seasons();
         return 0;
     }
   }
 
   test_ex11ab();
-  test_season();
+  test_colure();
   test_p153();
   test_sunrst();
+  test_season();
   test_display();
 
   return 0;

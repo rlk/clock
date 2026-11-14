@@ -4,7 +4,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #include "const.h"
 
@@ -211,40 +210,40 @@ double secant(function f, double x0, double x1, double p, const double* k) {
 }
 
 // Returns 0 when T is a March equinox.
-static double mar(double T, double p, const double* k) {
+double mar(double T, double p, const double* unused) {
   solution S;
   sunecl(&S, T, p);
   return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
-static double jun(double T, double p, const double* k) {
+double jun(double T, double p, const double* unused) {
   solution S;
   sunecl(&S, T, p);
   return signedrad(S.lambda - M_PI / 2.0);
 }
 
 // Returns 0 when T is a September equinox.
-static double sep(double T, double p, const double* k) {
+double sep(double T, double p, const double* unused) {
   solution S;
   sunecl(&S, T, p);
   return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
-static double dec(double T, double p, const double* k) {
+double dec(double T, double p, const double* unused) {
   solution S;
   sunecl(&S, T, p);
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
 // Returns 0 when T is a sunrise or sunset.
-static double rst(double T, double p, const double* k) {
+double rst(double T, double p, const double* location) {
   solution S;
 
   sunecl(&S, T, p);
   sunequ(&S, T);
-  sunloc(&S, T, k[0], k[1]);
+  sunloc(&S, T, location[0], location[1]);
 
   return S.h - SUN_STD_ALT;
 }
@@ -264,8 +263,45 @@ void sunrst(double T, double p, const double* k, double* P, double* N) {
   }
 }
 
+static void sol(double T, double p, double* P, double* N,  //
+                function fp, function fz, function fn) {
+  const double d = 1.0 / 365250.0;
+  const double C = secant(fz, T, T + d, p, NULL);
+  if (C <= T) {
+    *P = C;
+    *N = secant(fn, T, T + d, p, NULL);
+  } else {
+    *P = secant(fp, T, T + d, p, NULL);
+    *N = C;
+  }
+}
+
+// Calculate the times of the equinox and solstice nearest time T.
+void season(double T, double p, double* P, double* N) {
+  const double d = 1.0 / 365250.0;
+  const double y = T * 1000.0;
+
+  const double dm = fabs(y - 0.25);
+  const double dj = fabs(y - 0.50);
+  const double ds = fabs(y - 0.75);
+  const double dd = fabs(y);
+
+  if (dm <= dj && dm <= ds && dm <= dd) {
+    sol(T, p, P, N, dec, mar, jun);
+  }
+  if (dj <= dm && dj <= ds && dj <= dd) {
+    sol(T, p, P, N, mar, jun, sep);
+  }
+  if (ds <= dm && ds <= dj && ds <= dd) {
+    sol(T, p, P, N, jun, sep, dec);
+  }
+  if (dd <= dm && dd <= dj && dd <= ds) {
+    sol(T, p, P, N, sep, dec, mar);
+  }
+}
+
 // Calculate the times of the equinoxes and solstices nearest time T.
-void season(double T, double p, double* M, double* J, double* S, double* D) {
+void colure(double T, double p, double* M, double* J, double* S, double* D) {
   const double d = 1.0 / 365250.0;
 
   *M = secant(mar, T, T + d, p, NULL);

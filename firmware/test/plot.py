@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 
 mpl.rcParams['toolbar'] = 'None'
 
+
 class MouseNavigation:
     def __init__(self, ax):
         self.ax = ax
@@ -22,7 +23,8 @@ class MouseNavigation:
         self.ax.figure.canvas.mpl_connect('motion_notify_event', self.pan)
 
     def zoom(self, event):
-        if event.inaxes != self.ax: return
+        if event.inaxes != self.ax:
+            return
 
         base_scale = 1.2
         scale_factor = 1 / base_scale if event.button == 'up' else base_scale
@@ -55,17 +57,23 @@ class MouseNavigation:
                 dxdata = xdata1 - xdata0
                 dydata = ydata1 - ydata0
 
-                self.ax.set_xlim([self.xlim[0] - dxdata, self.xlim[1] - dxdata])
-                self.ax.set_ylim([self.ylim[0] - dydata, self.ylim[1] - dydata])
+                self.ax.set_xlim(
+                    [self.xlim[0] - dxdata, self.xlim[1] - dxdata])
+                self.ax.set_ylim(
+                    [self.ylim[0] - dydata, self.ylim[1] - dydata])
                 self.ax.figure.canvas.draw_idle()
 
     def end(self, event):
         if event.inaxes == self.ax:
             self.panning = False
 
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
 
-c = { 0:'yellow', 1:'magenta', 2:'cyan', 3:'green' }
+
+c = {0: 'yellow', 1: 'magenta', 2: 'cyan', 3: 'green',
+     4: 'yellow', 5: 'magenta', 6: 'cyan', 7: 'green'}
+s = {0: 'solid', 1: 'solid', 2: 'solid', 3: 'solid',
+     4: 'dotted', 5: 'dotted', 6: 'dotted', 7: 'dotted'}
 a = {}
 for line in sys.stdin:
     values = [float(value) for value in line.split()]
@@ -88,7 +96,7 @@ plt.grid(alpha=0.25)
 for k, v in a.items():
     xs = [p[0] for p in v]
     ys = [p[1] for p in v]
-    plt.plot(xs, ys, color=c[k])
+    plt.plot(xs, ys, color=c[k], linestyle=s[k])
 
 plt.tight_layout()
 plt.show()

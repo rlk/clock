@@ -31,6 +31,13 @@ void sunequ(solution*, double);
 void sunloc(solution*, double, double, double);
 
 void sunrst(double, double, const double*, double*, double*);
-void season(double, double, double*, double*, double*, double*);
+void season(double, double, double*, double*);
+void colure(double, double, double*, double*, double*, double*);
+
+double mar(double T, double p, const double* unused);
+double jun(double T, double p, const double* unused);
+double sep(double T, double p, const double* unused);
+double dec(double T, double p, const double* unused);
+double rst(double T, double p, const double* location);
 
 #endif
