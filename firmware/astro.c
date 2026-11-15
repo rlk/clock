@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -194,12 +195,12 @@ void sunloc(solution* S, double T, double L, double phi) {
 
 // Returns x such that |f(x, k)| <= p. x0 and x1 are initial guesses.
 double secant(function f, double x0, double x1, double p, const double* k) {
-  double y0 = f(x0, p, k);
-  double y1 = f(x1, p, k);
+  double y0 = f(x0, k);
+  double y1 = f(x1, k);
 
   while (p < fabs(y0)) {
     double x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
-    double y2 = f(x2, p, k);
+    double y2 = f(x2, k);
 
     x0 = x1;
     y0 = y1;
@@ -210,48 +211,79 @@ double secant(function f, double x0, double x1, double p, const double* k) {
 }
 
 // Returns 0 when T is a March equinox.
-double mar(double T, double p, const double* unused) {
+double mar(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, p);
+  sunecl(&S, T, 1e-9);
   return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
-double jun(double T, double p, const double* unused) {
+double jun(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, p);
+  sunecl(&S, T, 1e-9);
   return signedrad(S.lambda - M_PI / 2.0);
 }
 
 // Returns 0 when T is a September equinox.
-double sep(double T, double p, const double* unused) {
+double sep(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, p);
+  sunecl(&S, T, 1e-9);
   return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
-double dec(double T, double p, const double* unused) {
+double dec(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, p);
+  sunecl(&S, T, 1e-9);
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
 // Returns 0 when T is a sunrise or sunset.
-double rst(double T, double p, const double* location) {
+double rst(double T, const double* location) {
   solution S;
 
-  sunecl(&S, T, p);
+  sunecl(&S, T, 1e-7);
   sunequ(&S, T);
   sunloc(&S, T, location[0], location[1]);
 
   return S.h - SUN_STD_ALT;
 }
 
+void zeroinit(calculation* c, function f, const double* k, double x0, double x1) {
+  c->x0 = x0;
+  c->y0 = f(c->x0, k);
+  c->x1 = x1;
+  c->y1 = f(c->x1, k);
+}
+
+void zerostep(calculation* c, function f, const double* k) {
+  const double x2 = c->x1 - c->y1 * (c->x1 - c->x0) / (c->y1 - c->y0);
+  const double y2 = f(x2, k);
+
+  c->x0 = c->x1;
+  c->y0 = c->y1;
+  c->x1 = x2;
+  c->y1 = y2;
+}
+
+void rst_init(calculation* c, const double *k, double T) {
+  zeroinit(c, rst, k, T, T + 30.0 / 365250.0 / 24.0 / 60.0);
+}
+
+int rst_test(calculation *c, predicate p) {
+  return p(c->x0, c->x1);
+}
+
+void rst_step(calculation* c, const double *k) {
+  zerostep(c, rst, k);
+}
+
 // Calculate the times of the sun rise and set nearest time T.
 void sunrst(double T, double p, const double* k, double* P, double* N) {
   const double d = 1.0 / 365250.0 / 24.0 / 2.0;
   const double o = 1.0 / 365250.0 / 2.0;
+
+  // the initial y0 and y1 indicate which case applies
   const double U = secant(rst, T, T + d, p, k);
 
   if (U > T) {

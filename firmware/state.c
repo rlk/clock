@@ -2,18 +2,21 @@
 
 #include <astro.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <time.h>
 
-static time_t current        = 0;  // Current time
-static time_t prev_sun_cross = 0;  // Previous sunrise or sunset
-static time_t next_sun_cross = 0;  // Next sunrise or sunset
-static time_t prev_colure    = 0;  // Previous equinox or solstice
-static time_t next_colure    = 0;  // Next equinox or solstice
-static time_t prev_apsis     = 0;  // Previous perihelion or aphelion
-static time_t next_apsis     = 0;  // Next perihelion or aphelion
+static int    count   = 0;  // Display updates
+static time_t current = 0;  // Current time
 
-static double position[] = {
+static calculation prev_rst;  // Previous sunrise or sunset
+static calculation next_rst;  // Next sunrise or sunset
+static calculation prev_eqs;  // Previous equinox or solstice
+static calculation next_eqs;  // Next equinox or solstice
+static calculation prev_aps;  // Previous perihelion or aphelion
+static calculation next_aps;  // Next perihelion or aphelion
+
+static double location[] = {
     rad(+87.7845),
     rad(+41.8851),
 };
@@ -61,33 +64,45 @@ static time_t totime(double T) {
   return (time_t) ((T * 86400.0 * 365250.0) + 946728000.0);
 }
 
-//------------------------------------------------------------------------------
-
-static void recalculate0() {
-  const double T = fromtime(current);
-  double       N = T;
-  double       P = T;
-
-  sunrst(T, 1e-7, position, &P, &N);
-
-  prev_sun_cross = totime(P);
-  next_sun_cross = totime(N);
-}
-
-static void recalculate() {
-  const double T = fromtime(current);
-  double       P = T;
-  double       N = T;
-
-  season(T, 1e-9, &P, &N);
-
-  prev_colure = totime(P);
-  next_colure = totime(N);
+// Returns true if two Julian millenia differ by more than 1 second.
+static int toofar(double T0, double T1) {
+  return (T1 - T0) * 86400.0 * 365250.0 > 1.0;
 }
 
 //------------------------------------------------------------------------------
 
-static char put(struct state* s, char c) {
+void state_check() {
+  const double T = fromtime(current);
+  calculation  c;
+
+  // If the current time falls outside the sunrise / sunset range, recalculate.
+  if (T < prev_rst.x0 || next_rst.x0 < T) {
+    const double o = 1.0 / 365250.0 / 2.0;
+
+    rst_init(&c, location, T);
+
+    if (c.y0 < c.y1) {
+      next_rst = c;
+      rst_init(&prev_rst, location, T - o);
+    } else {
+      prev_rst = c;
+      rst_init(&next_rst, location, T + o);
+    }
+  }
+}
+
+void state_step() {
+  static int i = 0;
+
+  if (i == 0 && rst_test(&prev_rst, toofar)) rst_step(&prev_rst, location);
+  if (i == 1 && rst_test(&next_rst, toofar)) rst_step(&next_rst, location);
+
+  i = (i + 1) % 2;
+}
+
+//------------------------------------------------------------------------------
+
+static void put(struct state* s, char c) {
   switch (c) {
     case '0':
       s->digit = 'O';
@@ -156,8 +171,17 @@ void state_time(struct state* buf, time_t time) {
   state_str(buf + 25, tzname[tm.tm_isdst]);
 }
 
+void state_bin(struct state* buf, uint32_t x) {
+  const int n = 32;
+  for (int i = 0; i < n; i++) {
+    buf[n - i - 1].dot = x & 1;
+    x >>= 1;
+  }
+}
+
 void state_fill(struct state buf[ROWS][COLS], time_t t) {
   current = t;
+  count++;
 
   if (set) {
     for (int r = 0; r < ROWS; r++) {
@@ -176,19 +200,17 @@ void state_fill(struct state buf[ROWS][COLS], time_t t) {
       }
     }
 
-    // state_time(buf[0], next_sun_cross);
-    state_time(buf[0], next_colure);
+    state_time(buf[0], totime(next_rst.x0));
     state_time(buf[1], current);
-    state_time(buf[2], prev_colure);
-    // state_time(buf[2], prev_sun_cross);
+    state_time(buf[2], totime(prev_rst.x0));
+
+    state_bin(buf[1], (uint32_t) current);
+    state_bin(buf[2], (uint32_t) count);
   }
 }
 
 void switched(bool b) {
   set = b;
-  if (!set) {
-    recalculate();
-  }
 }
 
 void selected(int d) {
