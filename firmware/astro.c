@@ -210,6 +210,8 @@ double secant(function f, double x0, double x1, double p, const double* k) {
   return x0;
 }
 
+//------------------------------------------------------------------------------
+
 // Returns 0 when T is a March equinox.
 double mar(double T, const double* unused) {
   solution S;
@@ -249,33 +251,78 @@ double rst(double T, const double* location) {
   return S.h - SUN_STD_ALT;
 }
 
-void zeroinit(calculation* c, function f, const double* k, double x0, double x1) {
-  c->x0 = x0;
-  c->y0 = f(c->x0, k);
-  c->x1 = x1;
-  c->y1 = f(c->x1, k);
+//------------------------------------------------------------------------------
+
+void calccopy(calculation *c, calculation *o) {
+  c->enter();
+  c->x0 = o->x0;
+  c->y0 = o->y0;
+  c->x1 = o->x1;
+  c->y1 = o->y1;
+  c->leave();
 }
 
-void zerostep(calculation* c, function f, const double* k) {
-  const double x2 = c->x1 - c->y1 * (c->x1 - c->x0) / (c->y1 - c->y0);
+int calcinit(calculation* c, function f, const double* k, double x0, double x1) {
+  const double y0 = f(x0, k);
+  const double y1 = f(x1, k);
+
+  c->enter();
+  c->x0 = x0;
+  c->y0 = y0;
+  c->x1 = x1;
+  c->y1 = y1;
+  c->leave();
+
+  if (y0 < y1) return +1;
+  if (y1 < y0) return -1;
+
+  return 0;
+}
+
+int calctest(calculation *c, predicate p) {
+  c->enter();
+  const double x0 = c->x0;
+  const double x1 = c->x1;
+  c->leave();
+
+  return p(x0, x1);
+}
+
+void calcstep(calculation* c, function f, const double* k) {
+  c->enter();
+  const double x0 = c->x0;
+  const double y0 = c->y0;
+  const double x1 = c->x1;
+  const double y1 = c->y1;
+  c->leave();
+
+  const double x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
   const double y2 = f(x2, k);
 
-  c->x0 = c->x1;
-  c->y0 = c->y1;
+  c->enter();
+  c->x0 = x1;
+  c->y0 = y1;
   c->x1 = x2;
   c->y1 = y2;
+  c->leave();
 }
 
-void rst_init(calculation* c, const double *k, double T) {
-  zeroinit(c, rst, k, T, T + 30.0 / 365250.0 / 24.0 / 60.0);
+double calcget(calculation *c) {
+  c->enter();
+  const double x0 = c->x0;
+  c->leave();
+
+  return x0;
 }
 
-int rst_test(calculation *c, predicate p) {
-  return p(c->x0, c->x1);
+//------------------------------------------------------------------------------
+
+int rst_init(calculation* c, const double *k, double T) {
+  return calcinit(c, rst, k, T, T + 30.0 / 365250.0 / 24.0 / 60.0);
 }
 
 void rst_step(calculation* c, const double *k) {
-  zerostep(c, rst, k);
+  calcstep(c, rst, k);
 }
 
 // Calculate the times of the sun rise and set nearest time T.

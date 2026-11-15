@@ -8,6 +8,7 @@
 #include "hardware/sync.h"
 #include "parallel.pio.h"
 #include "pico/binary_info.h"
+#include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include "pico/time.h"
 #include "state.h"
@@ -41,7 +42,8 @@
 #define SELA_PIN 26  // select rotary encoder
 #define SELB_PIN 27  // select rotary encoder
 
-#define TICK_DELAY 10000          // tick delay in µs
+#define MAIN_TICK_DELAY 100000    // Main thread tick delay in µs
+#define WORK_TICK_DELAY 500000    // Work thread tick delay in µs
 #define RTRY_DEBOUNCE_DELAY 500   // Rotary encoder debounce delay in µs
 #define SWCH_DEBOUNCE_DELAY 5000  // Switch debounce delay in µs
 #define PIO_CLOCK 2               // PIO clock clock rate in MHz
@@ -60,13 +62,15 @@ static const struct map bufmap[] = {
     {TX8_PIN, 2, 0}, {TX9_PIN, 2, 8}, {TXA_PIN, 2, 16}, {TXB_PIN, 2, 24},
 };
 
-static struct state buffer[ROWS][COLS];
-static uint16_t     command[DEVICES][MAXC];
-static int          commands;
+static state    buffer[ROWS][COLS];
+static uint16_t command[DEVICES][MAXC];
+static int      commands;
 
 static uint sm;
 
-static repeating_timer_t tick_timer;
+static repeating_timer_t  main_tick_timer;
+static repeating_timer_t  work_tick_timer;
+static critical_section_t critical_section;
 
 static bool swch;
 static bool sela;
@@ -75,6 +79,16 @@ static bool adja;
 static bool adjb;
 
 static int intensity = 3;
+
+//------------------------------------------------------------------------------
+
+static void enter() {
+  critical_section_enter_blocking(&critical_section);
+}
+
+static void leave() {
+  critical_section_exit(&critical_section);
+}
 
 //------------------------------------------------------------------------------
 
@@ -95,39 +109,6 @@ void pio_put() {
       pio_sm_put_blocking(pio0, sm, data[i][b]);
     }
   }
-}
-
-bool tick(repeating_timer_t* timer) {
-  state_fill(buffer, time(NULL));
-
-  for (int d = 0; d < DEVICES; d++) {
-    int n = 0;
-
-    command[d][n++] = 0x0441;
-    command[d][n++] = 0x0CFF;
-
-    for (int i = 0; i < DIGITS; i++) {
-      const int r = bufmap[d].row;
-      const int c = bufmap[d].col + i;
-
-      command[d][n++] =
-          0x2000 | (i << 8) | (buffer[r][c].dot << 7) | buffer[r][c].digit;
-    }
-
-    for (int i = 0; i < DIGITS / 2; i++) {
-      const int r = bufmap[d].row;
-      const int c = bufmap[d].col;
-
-      command[d][n++] = 0x1000 | (i << 8) |
-                        (buffer[r][c + 2 * i + 0].intensity << 0) |
-                        (buffer[r][c + 2 * i + 1].intensity << 4);
-    }
-    commands = n;
-  }
-
-  pio_put();
-
-  return true;
 }
 
 //------------------------------------------------------------------------------
@@ -267,9 +248,40 @@ static void gpio_irq(uint gpio, uint32_t events) {
 
 //------------------------------------------------------------------------------
 
-bool init() {
-  memset(&tick_timer, 0, sizeof(repeating_timer_t));
+static bool main_tick(repeating_timer_t* timer) {
+  state_main(buffer, time(NULL));
 
+  for (int d = 0; d < DEVICES; d++) {
+    int n = 0;
+
+    command[d][n++] = 0x0441;
+    command[d][n++] = 0x0CFF;
+
+    for (int i = 0; i < DIGITS; i++) {
+      const int r = bufmap[d].row;
+      const int c = bufmap[d].col + i;
+
+      command[d][n++] =
+          0x2000 | (i << 8) | (buffer[r][c].dot << 7) | buffer[r][c].digit;
+    }
+
+    for (int i = 0; i < DIGITS / 2; i++) {
+      const int r = bufmap[d].row;
+      const int c = bufmap[d].col;
+
+      command[d][n++] = 0x1000 | (i << 8) |
+                        (buffer[r][c + 2 * i + 0].intensity << 0) |
+                        (buffer[r][c + 2 * i + 1].intensity << 4);
+    }
+    commands = n;
+  }
+
+  pio_put();
+
+  return true;
+}
+
+static bool main_init() {
   sm = pio_claim_unused_sm(pio0, true);
 
   uint  offset = pio_add_program(pio0, &parallel_program);
@@ -339,17 +351,46 @@ bool init() {
   bi_decl(bi_1pin_with_name(ADJA_PIN, "ADJA"));
   bi_decl(bi_1pin_with_name(ADJB_PIN, "ADJB"));
 
-  add_repeating_timer_us(-TICK_DELAY, tick, NULL, &tick_timer);
+  add_repeating_timer_us(-MAIN_TICK_DELAY, main_tick, NULL, &main_tick_timer);
 
   return true;
 }
 
-int main() {
-  stdio_init_all();
-
-  if (init()) {
+static void main_entry() {
+  if (main_init()) {
     while (true) {
       __wfi();
     }
   }
+}
+
+//------------------------------------------------------------------------------
+
+static bool work_tick(repeating_timer_t* timer) {
+  state_work(enter, leave);
+  return true;
+}
+
+static bool work_init() {
+  add_repeating_timer_us(-WORK_TICK_DELAY, work_tick, NULL, &work_tick_timer);
+
+  return true;
+}
+
+static void work_entry() {
+  if (work_init()) {
+    while (true) {
+      __wfi();
+    }
+  }
+}
+
+//------------------------------------------------------------------------------
+
+int main() {
+  stdio_init_all();
+  state_init(enter, leave);
+  critical_section_init(&critical_section);
+  multicore_launch_core1(work_entry);
+  main_entry();
 }

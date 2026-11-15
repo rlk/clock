@@ -35,14 +35,6 @@ static bool set   = false;
 static int  index = 0;
 static int  value = 0;
 
-static int it_sec;
-static int it_min;
-static int it_hour;
-static int it_mday;
-static int it_mon;
-static int it_year;
-static int it_wday;
-
 static const char monstr[12][4] = {
     "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
     "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
@@ -79,14 +71,13 @@ void state_check() {
   if (T < prev_rst.x0 || next_rst.x0 < T) {
     const double o = 1.0 / 365250.0 / 2.0;
 
-    rst_init(&c, location, T);
-
-    if (c.y0 < c.y1) {
-      next_rst = c;
-      rst_init(&prev_rst, location, T - o);
+    // Make certain this init occurs on the work thread.
+    if (calcinit(&c, rst, location, T, T + RST_D) > 0) {
+      calccopy(&next_rst, &c);
+      calcinit(&prev_rst, rst, location, T - o, T - o + RST_D);
     } else {
-      prev_rst = c;
-      rst_init(&next_rst, location, T + o);
+      calccopy(&prev_rst, &c);
+      calcinit(&next_rst, rst, location, T + o, T + o + RST_D);
     }
   }
 }
@@ -94,15 +85,15 @@ void state_check() {
 void state_step() {
   static int i = 0;
 
-  if (i == 0 && rst_test(&prev_rst, toofar)) rst_step(&prev_rst, location);
-  if (i == 1 && rst_test(&next_rst, toofar)) rst_step(&next_rst, location);
+  if (i == 0 && calctest(&prev_rst, toofar)) calcstep(&prev_rst, rst, location);
+  if (i == 1 && calctest(&next_rst, toofar)) calcstep(&next_rst, rst, location);
 
   i = (i + 1) % 2;
 }
 
 //------------------------------------------------------------------------------
 
-static void put(struct state* s, char c) {
+static void put(state* s, char c) {
   switch (c) {
     case '0':
       s->digit = 'O';
@@ -116,7 +107,7 @@ static void put(struct state* s, char c) {
   }
 }
 
-void state_clear(struct state buf[ROWS][COLS]) {
+void state_clear(state buf[ROWS][COLS]) {
   for (int r = 0; r < ROWS; r++) {
     for (int c = 0; c < COLS; c++) {
       buf[r][c].dot       = 0;
@@ -126,7 +117,7 @@ void state_clear(struct state buf[ROWS][COLS]) {
   }
 }
 
-void state_digits(struct state* buf, char* str) {
+void state_digits(state* buf, char* str) {
   int c;
   for (c = 0; c < COLS; c++) {
     str[c] = buf[c].digit;
@@ -134,7 +125,7 @@ void state_digits(struct state* buf, char* str) {
   str[c] = '\0';
 }
 
-void state_dots(struct state* buf, char* str) {
+void state_dots(state* buf, char* str) {
   int c;
   for (c = 0; c < COLS; c++) {
     str[c] = buf[c].dot ? '.' : ' ';
@@ -142,19 +133,19 @@ void state_dots(struct state* buf, char* str) {
   str[c] = '\0';
 }
 
-void state_dec(struct state* buf, int d, int n) {
+void state_dec(state* buf, int d, int n) {
   for (int i = 0; i < n; i++, d /= 10) {
     put(buf + n - i - 1, '0' + d % 10);
   }
 }
 
-void state_str(struct state* buf, const char* str) {
+void state_str(state* buf, const char* str) {
   for (int i = 0; str[i]; i++) {
     put(buf + i, str[i]);
   }
 }
 
-void state_time(struct state* buf, time_t time) {
+void state_time(state* buf, time_t time) {
   struct tm tm;
 
   localtime_r(&time, &tm);
@@ -171,7 +162,7 @@ void state_time(struct state* buf, time_t time) {
   state_str(buf + 25, tzname[tm.tm_isdst]);
 }
 
-void state_bin(struct state* buf, uint32_t x) {
+void state_bin(state* buf, uint32_t x) {
   const int n = 32;
   for (int i = 0; i < n; i++) {
     buf[n - i - 1].dot = x & 1;
@@ -179,7 +170,7 @@ void state_bin(struct state* buf, uint32_t x) {
   }
 }
 
-void state_fill(struct state buf[ROWS][COLS], time_t t) {
+void state_main(state buf[ROWS][COLS], time_t t) {
   current = t;
   count++;
 
@@ -200,14 +191,36 @@ void state_fill(struct state buf[ROWS][COLS], time_t t) {
       }
     }
 
-    state_time(buf[0], totime(next_rst.x0));
+    state_time(buf[0], totime(calcget(&next_rst)));
     state_time(buf[1], current);
-    state_time(buf[2], totime(prev_rst.x0));
+    state_time(buf[2], totime(calcget(&prev_rst)));
 
     state_bin(buf[1], (uint32_t) current);
     state_bin(buf[2], (uint32_t) count);
   }
+  printf("main\n");
 }
+
+void state_work() {
+  printf("work\n");
+}
+
+void state_init(procedure enter, procedure leave) {
+  prev_rst.enter = enter;
+  prev_rst.leave = leave;
+  next_rst.enter = enter;
+  next_rst.leave = leave;
+  prev_eqs.enter = enter;
+  prev_eqs.leave = leave;
+  next_eqs.enter = enter;
+  next_eqs.leave = leave;
+  prev_aps.enter = enter;
+  prev_aps.leave = leave;
+  next_aps.enter = enter;
+  next_aps.leave = leave;
+}
+
+//------------------------------------------------------------------------------
 
 void switched(bool b) {
   set = b;
