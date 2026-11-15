@@ -4,10 +4,13 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <sys/time.h>
 #include <time.h>
 
 static int    count   = 0;  // Display updates
 static time_t current = 0;  // Current time
+static bool   dirty   = false;
 
 static calculation prev_rst;  // Previous sunrise or sunset
 static calculation next_rst;  // Next sunrise or sunset
@@ -63,26 +66,58 @@ static int toofar(double T0, double T1) {
 
 //------------------------------------------------------------------------------
 
-void state_check() {
-  const double T = fromtime(current);
-  calculation  c;
+int get_mday(time_t t) {
+  struct tm tm;
 
-  // If the current time falls outside the sunrise / sunset range, recalculate.
-  if (T < prev_rst.x0 || next_rst.x0 < T) {
-    const double o = 1.0 / 365250.0 / 2.0;
+  localtime_r(&t, &tm);
 
-    // Make certain this init occurs on the work thread.
-    if (calcinit(&c, rst, location, T, T + RST_D) > 0) {
-      calccopy(&next_rst, &c);
-      calcinit(&prev_rst, rst, location, T - o, T - o + RST_D);
-    } else {
-      calccopy(&prev_rst, &c);
-      calcinit(&next_rst, rst, location, T + o, T + o + RST_D);
-    }
+  return tm.tm_mday;
+}
+
+time_t set_mday(time_t t, int mday) {
+  struct tm      tm;
+  struct timeval tv;
+
+  localtime_r(&t, &tm);
+
+  tm.tm_mday = mday;
+  tv.tv_sec  = mktime(&tm);
+  tv.tv_usec = 0;
+
+  settimeofday(&tv, NULL);
+
+  return tv.tv_sec;
+}
+
+//------------------------------------------------------------------------------
+
+void rst_update(double T) {
+  const double o = 1.0 / 365250.0 / 2.0;
+
+  calculation c;
+
+  c.enter = prev_rst.enter;
+  c.leave = prev_rst.leave;
+
+  if (calcinit(&c, rst, location, T, T + RST_D) > 0) {
+    calccopy(&next_rst, &c);
+    calcinit(&prev_rst, rst, location, T - o, T - o + RST_D);
+  } else {
+    calccopy(&prev_rst, &c);
+    calcinit(&next_rst, rst, location, T + o, T + o + RST_D);
   }
 }
 
-void state_step() {
+void work_check() {
+  prev_rst.enter();
+  bool d = dirty;
+  dirty  = false;
+  prev_rst.leave();
+
+  if (d) rst_update(fromtime(current));
+}
+
+void work_step() {
   static int i = 0;
 
   if (i == 0 && calctest(&prev_rst, toofar)) calcstep(&prev_rst, rst, location);
@@ -195,14 +230,16 @@ void state_main(state buf[ROWS][COLS], time_t t) {
     state_time(buf[1], current);
     state_time(buf[2], totime(calcget(&prev_rst)));
 
-    state_bin(buf[1], (uint32_t) current);
-    state_bin(buf[2], (uint32_t) count);
+    // state_bin(buf[1], (uint32_t) current);
+    // state_bin(buf[2], (uint32_t) count);
+
+    buf[ROWS - 1][COLS - 1].dot = count % 2;
   }
-  printf("main\n");
 }
 
 void state_work() {
-  printf("work\n");
+  work_check();
+  work_step();
 }
 
 void state_init(procedure enter, procedure leave) {
@@ -232,4 +269,9 @@ void selected(int d) {
 
 void adjusted(int d) {
   index += d;
+  set_mday(current, get_mday(current) + d);
+
+  prev_rst.enter();
+  dirty = true;
+  prev_rst.leave();
 }

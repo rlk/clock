@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hardware/clocks.h"
@@ -43,7 +44,7 @@
 #define SELB_PIN 27  // select rotary encoder
 
 #define MAIN_TICK_DELAY 100000    // Main thread tick delay in µs
-#define WORK_TICK_DELAY 500000    // Work thread tick delay in µs
+#define WORK_TICK_DELAY 100000    // Work thread tick delay in µs
 #define RTRY_DEBOUNCE_DELAY 500   // Rotary encoder debounce delay in µs
 #define SWCH_DEBOUNCE_DELAY 5000  // Switch debounce delay in µs
 #define PIO_CLOCK 2               // PIO clock clock rate in MHz
@@ -388,6 +389,9 @@ static void work_entry() {
 //------------------------------------------------------------------------------
 
 int main() {
+  setenv("TZ", "CST6CDT,M3.2.0,M11.1.0", 1);
+  tzset();
+
   stdio_init_all();
   state_init(enter, leave);
   critical_section_init(&critical_section);
