@@ -91,37 +91,36 @@ time_t set_mday(time_t t, int mday) {
 
 //------------------------------------------------------------------------------
 
-void rst_update(double T) {
+void rst_update(mutex *m, double T) {
   const double o = 1.0 / 365250.0 / 2.0;
 
   calculation c;
 
-  c.enter = prev_rst.enter;
-  c.leave = prev_rst.leave;
-
-  if (calcinit(&c, rst, location, T, T + RST_D) > 0) {
-    calccopy(&next_rst, &c);
-    calcinit(&prev_rst, rst, location, T - o, T - o + RST_D);
+  if (calcinit(&c, m, rst, location, T, T + RST_D) > 0) {
+    calccopy(&next_rst, m, &c);
+    calcinit(&prev_rst, m, rst, location, T - o, T - o + RST_D);
   } else {
-    calccopy(&prev_rst, &c);
-    calcinit(&next_rst, rst, location, T + o, T + o + RST_D);
+    calccopy(&prev_rst, m, &c);
+    calcinit(&next_rst, m, rst, location, T + o, T + o + RST_D);
   }
 }
 
-void work_check() {
-  prev_rst.enter();
+void work_check(mutex* m) {
+  m->enter();
   bool d = dirty;
   dirty  = false;
-  prev_rst.leave();
+  m->leave();
 
-  if (d) rst_update(fromtime(current));
+  if (d) rst_update(m, fromtime(current));
 }
 
-void work_step() {
+void work_step(mutex* m) {
   static int i = 0;
 
-  if (i == 0 && calctest(&prev_rst, toofar)) calcstep(&prev_rst, rst, location);
-  if (i == 1 && calctest(&next_rst, toofar)) calcstep(&next_rst, rst, location);
+  if (i == 0 && calctest(&prev_rst, m, toofar))
+    calcstep(&prev_rst, m, rst, location);
+  if (i == 1 && calctest(&next_rst, m, toofar))
+    calcstep(&next_rst, m, rst, location);
 
   i = (i + 1) % 2;
 }
@@ -205,7 +204,7 @@ void state_bin(state* buf, uint32_t x) {
   }
 }
 
-void state_main(state buf[ROWS][COLS], time_t t) {
+void state_main(mutex* m, state buf[ROWS][COLS], time_t t) {
   current = t;
   count++;
 
@@ -226,9 +225,9 @@ void state_main(state buf[ROWS][COLS], time_t t) {
       }
     }
 
-    state_time(buf[0], totime(calcget(&next_rst)));
+    state_time(buf[0], totime(calcget(&next_rst, m)));
     state_time(buf[1], current);
-    state_time(buf[2], totime(calcget(&prev_rst)));
+    state_time(buf[2], totime(calcget(&prev_rst, m)));
 
     // state_bin(buf[1], (uint32_t) current);
     // state_bin(buf[2], (uint32_t) count);
@@ -237,24 +236,9 @@ void state_main(state buf[ROWS][COLS], time_t t) {
   }
 }
 
-void state_work() {
-  work_check();
-  work_step();
-}
-
-void state_init(procedure enter, procedure leave) {
-  prev_rst.enter = enter;
-  prev_rst.leave = leave;
-  next_rst.enter = enter;
-  next_rst.leave = leave;
-  prev_eqs.enter = enter;
-  prev_eqs.leave = leave;
-  next_eqs.enter = enter;
-  next_eqs.leave = leave;
-  prev_aps.enter = enter;
-  prev_aps.leave = leave;
-  next_aps.enter = enter;
-  next_aps.leave = leave;
+void state_work(mutex* m) {
+  work_check(m);
+  work_step(m);
 }
 
 //------------------------------------------------------------------------------
@@ -271,7 +255,8 @@ void adjusted(int d) {
   index += d;
   set_mday(current, get_mday(current) + d);
 
-  prev_rst.enter();
+  // TODO: mutex
+  // prev_rst.enter();
   dirty = true;
-  prev_rst.leave();
+  // prev_rst.leave();
 }

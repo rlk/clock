@@ -91,6 +91,8 @@ static void leave() {
   critical_section_exit(&critical_section);
 }
 
+static mutex m = { enter, leave };
+
 //------------------------------------------------------------------------------
 
 void pio_put() {
@@ -250,7 +252,7 @@ static void gpio_irq(uint gpio, uint32_t events) {
 //------------------------------------------------------------------------------
 
 static bool main_tick(repeating_timer_t* timer) {
-  state_main(buffer, time(NULL));
+  state_main(&m, buffer, time(NULL));
 
   for (int d = 0; d < DEVICES; d++) {
     int n = 0;
@@ -368,7 +370,7 @@ static void main_entry() {
 //------------------------------------------------------------------------------
 
 static bool work_tick(repeating_timer_t* timer) {
-  state_work(enter, leave);
+  state_work(&m);
   return true;
 }
 
@@ -393,7 +395,6 @@ int main() {
   tzset();
 
   stdio_init_all();
-  state_init(enter, leave);
   critical_section_init(&critical_section);
   multicore_launch_core1(work_entry);
   main_entry();

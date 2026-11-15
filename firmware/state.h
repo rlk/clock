@@ -2,6 +2,7 @@
 #define STATE_H
 
 #include <astro.h>
+#include <calc.h>
 #include <stdbool.h>
 #include <time.h>
 
@@ -17,9 +18,8 @@ typedef struct {
 void state_digits(state *, char*);
 void state_dots(state*, char*);
 
-void state_main(state buf[ROWS][COLS], time_t time);
-void state_work();
-void state_init(procedure enter, procedure leave);
+void state_main(mutex *, state buf[ROWS][COLS], time_t time);
+void state_work(mutex *);
 
 void state_clear(state buf[ROWS][COLS]);
 

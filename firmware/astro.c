@@ -1,8 +1,6 @@
 #include "astro.h"
 
-#include <assert.h>
 #include <math.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -194,7 +192,8 @@ void sunloc(solution* S, double T, double L, double phi) {
 }
 
 // Returns x such that |f(x, k)| <= p. x0 and x1 are initial guesses.
-double secant(function f, double x0, double x1, double p, const double* k) {
+double secant(double (*f)(double, const double*), double x0, double x1, double p,
+              const double* k) {
   double y0 = f(x0, k);
   double y1 = f(x1, k);
 
@@ -253,78 +252,6 @@ double rst(double T, const double* location) {
 
 //------------------------------------------------------------------------------
 
-void calccopy(calculation *c, calculation *o) {
-  c->enter();
-  c->x0 = o->x0;
-  c->y0 = o->y0;
-  c->x1 = o->x1;
-  c->y1 = o->y1;
-  c->leave();
-}
-
-int calcinit(calculation* c, function f, const double* k, double x0, double x1) {
-  const double y0 = f(x0, k);
-  const double y1 = f(x1, k);
-
-  c->enter();
-  c->x0 = x0;
-  c->y0 = y0;
-  c->x1 = x1;
-  c->y1 = y1;
-  c->leave();
-
-  if (y0 < y1) return +1;
-  if (y1 < y0) return -1;
-
-  return 0;
-}
-
-int calctest(calculation *c, predicate p) {
-  c->enter();
-  const double x0 = c->x0;
-  const double x1 = c->x1;
-  c->leave();
-
-  return p(x0, x1);
-}
-
-void calcstep(calculation* c, function f, const double* k) {
-  c->enter();
-  const double x0 = c->x0;
-  const double y0 = c->y0;
-  const double x1 = c->x1;
-  const double y1 = c->y1;
-  c->leave();
-
-  const double x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
-  const double y2 = f(x2, k);
-
-  c->enter();
-  c->x0 = x1;
-  c->y0 = y1;
-  c->x1 = x2;
-  c->y1 = y2;
-  c->leave();
-}
-
-double calcget(calculation *c) {
-  c->enter();
-  const double x0 = c->x0;
-  c->leave();
-
-  return x0;
-}
-
-//------------------------------------------------------------------------------
-
-int rst_init(calculation* c, const double *k, double T) {
-  return calcinit(c, rst, k, T, T + 30.0 / 365250.0 / 24.0 / 60.0);
-}
-
-void rst_step(calculation* c, const double *k) {
-  calcstep(c, rst, k);
-}
-
 // Calculate the times of the sun rise and set nearest time T.
 void sunrst(double T, double p, const double* k, double* P, double* N) {
   const double d = 1.0 / 365250.0 / 24.0 / 2.0;
@@ -343,7 +270,9 @@ void sunrst(double T, double p, const double* k, double* P, double* N) {
 }
 
 static void sol(double T, double p, double* P, double* N,  //
-                function fp, function fz, function fn) {
+                double (*fp)(double, const double*),
+                double (*fz)(double, const double*),
+                double (*fn)(double, const double*)) {
   const double d = 1.0 / 365250.0;
   const double C = secant(fz, T, T + d, p, NULL);
   if (C <= T) {

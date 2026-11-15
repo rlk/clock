@@ -269,13 +269,16 @@ void test_chart_seasons() {
   }
 }
 
+static void nop() { }
+
 void test_display() {
-  struct state buf[ROWS][COLS];
-  char         str[COLS + 1];
-  time_t       time = 1791997200;
+  mutex m = { nop, nop };
+  state  buf[ROWS][COLS];
+  char   str[COLS + 1];
+  time_t time = 1791997200;
 
   state_clear(buf);
-  state_fill(buf, time);
+  state_main(&m, buf, time);
 
   // state_digits(buf[0], str);
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
