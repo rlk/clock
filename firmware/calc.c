@@ -23,8 +23,8 @@ int calcinit(calculation* c, mutex *m, function f, const double* k, double x0,
   c->y1 = y1;
   m->leave();
 
-  if (y0 < y1) return +1;
-  if (y1 < y0) return -1;
+  if (y0 > 0) return +1;
+  if (y0 < 0) return -1;
 
   return 0;
 }
@@ -59,8 +59,8 @@ void calcstep(calculation* c, mutex *m, function f, const double* k) {
 
 double calcget(calculation* c, mutex *m) {
   m->enter();
-  const double x0 = c->x0;
+  const double x1 = c->x1;
   m->leave();
 
-  return x0;
+  return x1;
 }

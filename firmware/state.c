@@ -50,18 +50,23 @@ static const char daystr[7][4] = {
 //------------------------------------------------------------------------------
 
 // Returns the Julian millenium for a time in seconds since the Unix Epoch.
-static double fromtime(time_t t) {
+double fromtime(time_t t) {
   return ((double) t - 946728000.0) / 86400.0 / 365250.0;
 }
 
 // Returns the time in seconds since the Unix Epoch for a Julian millenium.
-static time_t totime(double T) {
+time_t totime(double T) {
   return (time_t) ((T * 86400.0 * 365250.0) + 946728000.0);
 }
 
 // Returns true if two Julian millenia differ by more than 1 second.
-static int toofar(double T0, double T1) {
-  return (T1 - T0) * 86400.0 * 365250.0 > 1.0;
+int toofar(double A, double B) {
+  return fabs((B - A) * 86400.0 * 365250.0) > 1.0;
+}
+
+// Returns true if two Julian millenia differ by less than 1 second.
+int onesec(double A, double B) {
+  return fabs((B - A) * 86400.0 * 365250.0) < 1.0;
 }
 
 //------------------------------------------------------------------------------
@@ -92,17 +97,23 @@ time_t set_mday(time_t t, int mday) {
 //------------------------------------------------------------------------------
 
 void rst_update(mutex *m, double T) {
-  const double o = 1.0 / 365250.0 / 2.0;
+  const double o = 12.0 / 365250.0 / 24.0;
 
   calculation c;
 
-  if (calcinit(&c, m, rst, location, T, T + RST_D) > 0) {
+  if (calcinit(&c, m, rst, location, T, T + RST_D) < 0) {
     calccopy(&next_rst, m, &c);
     calcinit(&prev_rst, m, rst, location, T - o, T - o + RST_D);
   } else {
     calccopy(&prev_rst, m, &c);
     calcinit(&next_rst, m, rst, location, T + o, T + o + RST_D);
   }
+}
+
+void work_dirty(mutex *m) {
+  m->enter();
+  dirty = true;
+  m->leave();
 }
 
 void work_check(mutex* m) {
@@ -243,20 +254,16 @@ void state_work(mutex* m) {
 
 //------------------------------------------------------------------------------
 
-void switched(bool b) {
+void state_switch(mutex *m, bool b) {
   set = b;
 }
 
-void selected(int d) {
+void state_select(mutex *m, int d) {
   value += d;
 }
 
-void adjusted(int d) {
+void state_adjust(mutex *m, int d) {
   index += d;
-  set_mday(current, get_mday(current) + d);
-
-  // TODO: mutex
-  // prev_rst.enter();
-  dirty = true;
-  // prev_rst.leave();
+  current = set_mday(current, get_mday(current) + d);
+  work_dirty(m);
 }

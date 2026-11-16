@@ -1,4 +1,5 @@
 .DS_Store
+*.dSYM
 
 # Visual Studio Code
 

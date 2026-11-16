@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 
 #include "hardware/clocks.h"
 #include "hardware/pio.h"
@@ -91,7 +92,7 @@ static void leave() {
   critical_section_exit(&critical_section);
 }
 
-static mutex m = { enter, leave };
+static mutex m = {enter, leave};
 
 //------------------------------------------------------------------------------
 
@@ -137,11 +138,11 @@ static void select_event(int state) {
 
   if (select_state == 3) {
     if (select_count > select_prev) {
-      selected(+1);
+      state_select(&m, +1);
       select_prev = select_count;
     }
     if (select_count < select_prev) {
-      selected(-1);
+      state_select(&m, -1);
       select_prev = select_count;
     }
   }
@@ -153,11 +154,11 @@ static void adjust_event(int state) {
 
   if (adjust_state == 3) {
     if (adjust_count > adjust_prev) {
-      adjusted(+1);
+      state_adjust(&m, +1);
       adjust_prev = adjust_count;
     }
     if (adjust_count < adjust_prev) {
-      adjusted(-1);
+      state_adjust(&m, -1);
       adjust_prev = adjust_count;
     }
   }
@@ -165,7 +166,7 @@ static void adjust_event(int state) {
 
 static void switch_event(int state) {
   absolute_time_t a = get_absolute_time();
-  switched(state);
+  state_switch(&m, state);
   absolute_time_t b = get_absolute_time();
 
   int64_t d = absolute_time_diff_us(a, b);
@@ -390,10 +391,16 @@ static void work_entry() {
 
 //------------------------------------------------------------------------------
 
-int main() {
+void setclock() {
+  struct timeval tv = {1794852000, 0};
+  settimeofday(&tv, NULL);
+
   setenv("TZ", "CST6CDT,M3.2.0,M11.1.0", 1);
   tzset();
+}
 
+int main() {
+  setclock();
   stdio_init_all();
   critical_section_init(&critical_section);
   multicore_launch_core1(work_entry);

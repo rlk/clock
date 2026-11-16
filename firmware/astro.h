@@ -32,8 +32,9 @@ void sunrst(double, double, const double*, double*, double*);
 void season(double, double, double*, double*);
 void colure(double, double, double*, double*, double*, double*);
 
-#define EQS_D (1.0 / 365250.0)
-#define RST_D (30.0 / 365250.0 / 24.0 / 60.0)
+#define HALF_DAY (0.5 / 365250.0)              // half day
+#define EQS_D (1.0 / 365250.0)                 // one day
+#define RST_D (30.0 / 365250.0 / 24.0 / 60.0)  // half hour
 
 double mar(double T, const double* unused);
 double jun(double T, const double* unused);

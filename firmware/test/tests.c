@@ -52,6 +52,14 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
 
 //------------------------------------------------------------------------------
 
+static void nop() {
+}
+
+static mutex        nomutex    = {nop, nop};
+static const double oakpark[2] = {rad(+87.784), rad(+41.885)};
+
+//------------------------------------------------------------------------------
+
 #define MAX 64
 
 void test_ex11ab() {
@@ -181,6 +189,26 @@ void test_sunrst() {
   assert_streq(str, "2026-10-31 12:22:30");
 }
 
+void test_calc_rst() {
+  const double T = toT(2026, 10, 31);
+  const double U = T - HALF_DAY;
+
+  calculation n;
+  calcinit(&n, &nomutex, rst, oakpark, T, T + RST_D);
+  while (calctest(&n, &nomutex, toofar)) calcstep(&n, &nomutex, rst, oakpark);
+
+  calculation p;
+  calcinit(&p, &nomutex, rst, oakpark, U, U + RST_D);
+  while (calctest(&p, &nomutex, toofar)) calcstep(&p, &nomutex, rst, oakpark);
+
+  char str[MAX];
+
+  snprintT(str, MAX, calcget(&p, &nomutex));
+  assert_streq(str, "2026-10-30 22:47:44");
+  snprintT(str, MAX, calcget(&n, &nomutex));
+  assert_streq(str, "2026-10-31 12:22:29");
+}
+
 void test_season() {
   char str[MAX];
 
@@ -269,16 +297,13 @@ void test_chart_seasons() {
   }
 }
 
-static void nop() { }
-
 void test_display() {
-  mutex m = { nop, nop };
   state  buf[ROWS][COLS];
   char   str[COLS + 1];
   time_t time = 1791997200;
 
   state_clear(buf);
-  state_main(&m, buf, time);
+  state_main(&nomutex, buf, time);
 
   // state_digits(buf[0], str);
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
@@ -289,7 +314,7 @@ void test_display() {
 }
 
 int main(int argc, char** argv) {
-  setenv("TZ", "America/Chicago", 1);
+  setenv("TZ", "CST6CDT,M3.2.0,M11.1.0", 1);
   tzset();
 
   int c;
@@ -306,6 +331,7 @@ int main(int argc, char** argv) {
   test_colure();
   test_p153();
   test_sunrst();
+  test_calc_rst();
   test_season();
   test_display();
 
