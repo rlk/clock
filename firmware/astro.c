@@ -191,24 +191,6 @@ void sunloc(solution* S, double T, double L, double phi) {
   S->h = asin(sin(phi) * sin(S->delta) + cos(phi) * cos(S->delta) * cos(S->H));
 }
 
-// Returns x such that |f(x, k)| <= p. x0 and x1 are initial guesses.
-double secant(double (*f)(double, const double*), double x0, double x1, double p,
-              const double* k) {
-  double y0 = f(x0, k);
-  double y1 = f(x1, k);
-
-  while (p < fabs(y0)) {
-    double x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
-    double y2 = f(x2, k);
-
-    x0 = x1;
-    y0 = y1;
-    x1 = x2;
-    y1 = y2;
-  }
-  return x0;
-}
-
 //------------------------------------------------------------------------------
 
 // Returns 0 when T is a March equinox.
@@ -248,72 +230,4 @@ double rst(double T, const double* location) {
   sunloc(&S, T, location[0], location[1]);
 
   return S.h - SUN_STD_ALT;
-}
-
-//------------------------------------------------------------------------------
-
-// Calculate the times of the sun rise and set nearest time T.
-void sunrst(double T, double p, const double* k, double* P, double* N) {
-  const double d = 1.0 / 365250.0 / 24.0 / 2.0;
-  const double o = 1.0 / 365250.0 / 2.0;
-
-  // the initial y0 and y1 indicate which case applies
-  const double U = secant(rst, T, T + d, p, k);
-
-  if (U > T) {
-    *P = secant(rst, U - o, U - o + d, p, k);
-    *N = U;
-  } else {
-    *P = U;
-    *N = secant(rst, U + o, U + o + d, p, k);
-  }
-}
-
-static void sol(double T, double p, double* P, double* N,  //
-                double (*fp)(double, const double*),
-                double (*fz)(double, const double*),
-                double (*fn)(double, const double*)) {
-  const double d = 1.0 / 365250.0;
-  const double C = secant(fz, T, T + d, p, NULL);
-  if (C <= T) {
-    *P = C;
-    *N = secant(fn, T, T + d, p, NULL);
-  } else {
-    *P = secant(fp, T, T + d, p, NULL);
-    *N = C;
-  }
-}
-
-// Calculate the times of the equinox and solstice nearest time T.
-void season(double T, double p, double* P, double* N) {
-  const double d = 1.0 / 365250.0;
-  const double y = T * 1000.0;
-
-  const double dm = fabs(y - 0.25);
-  const double dj = fabs(y - 0.50);
-  const double ds = fabs(y - 0.75);
-  const double dd = fabs(y);
-
-  if (dm <= dj && dm <= ds && dm <= dd) {
-    sol(T, p, P, N, dec, mar, jun);
-  }
-  if (dj <= dm && dj <= ds && dj <= dd) {
-    sol(T, p, P, N, mar, jun, sep);
-  }
-  if (ds <= dm && ds <= dj && ds <= dd) {
-    sol(T, p, P, N, jun, sep, dec);
-  }
-  if (dd <= dm && dd <= dj && dd <= ds) {
-    sol(T, p, P, N, sep, dec, mar);
-  }
-}
-
-// Calculate the times of the equinoxes and solstices nearest time T.
-void colure(double T, double p, double* M, double* J, double* S, double* D) {
-  const double d = 1.0 / 365250.0;
-
-  *M = secant(mar, T, T + d, p, NULL);
-  *J = secant(jun, T, T + d, p, NULL);
-  *S = secant(sep, T, T + d, p, NULL);
-  *D = secant(dec, T, T + d, p, NULL);
 }

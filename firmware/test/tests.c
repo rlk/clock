@@ -52,6 +52,8 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
 
 //------------------------------------------------------------------------------
 
+#define STRMAX 64
+
 static void nop() {
 }
 
@@ -60,21 +62,19 @@ static const double oakpark[2] = {rad(+87.784), rad(+41.885)};
 
 //------------------------------------------------------------------------------
 
-#define MAX 64
-
 void test_ex11ab() {
   const double T0 = (2446895.50000 - 2451545.0) / 36525.0;
   const double T1 = (2446896.30625 - 2451545.0) / 36525.0;
   const double p  = 1e-7;
-  char         str[MAX];
+  char         str[STRMAX];
 
   const double s0 = toGMST(T0);
   const double s1 = toGMST(T1);
 
-  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s0) / 15);
+  snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s0) / 15);
   assert_streq(str, "     13.179546339397 (  13ʰ 10ᵐ 46.36682ˢ)");
 
-  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s1) / 15);
+  snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s1) / 15);
   assert_streq(str, "      8.582524882972 (   8ʰ 34ᵐ 57.08958ˢ)");
 
   solution S;
@@ -83,7 +83,7 @@ void test_ex11ab() {
   sunequ(&S, T0 * 0.1);
   sunloc(&S, T0 * 0.1, 0, 0);
 
-  snprint3(str, MAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
+  snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
   assert_streq(str, "     13.179481984797 (  13ʰ 10ᵐ 46.13515ˢ)");
 }
 
@@ -91,19 +91,19 @@ void test_p153() {
   const double T = toT(1992, 10, 12.5);
   const double p = 1e-9;
   solution     S;
-  char         str[MAX];
+  char         str[STRMAX];
 
   sunecl(&S, T, p);
   sunequ(&S, T);
 
-  snprinta(str, MAX, S.alpha);
+  snprinta(str, STRMAX, S.alpha);
   assert_streq(str, "     13.225208076481 (  13ʰ 13ᵐ 30.74908ˢ)");
 
-  snprintd(str, MAX, S.delta);
+  snprintd(str, STRMAX, S.delta);
   assert_streq(str, "     -7.783817531467 (-  7° 47′  1.74311″)");
 }
 
-void test_colure() {
+void test_calc_eqs() {
   // Astronomical Algorithms, Meeus (1991) Table 26.E
   const char* want[10][4] = {
       {"1991-03-21 03:02:55",   // off by 1 second!?
@@ -150,147 +150,92 @@ void test_colure() {
 
   for (int year = 1991; year <= 2000; year++) {
     const double T = toT(year, 8, 1);
-    const double p = 1e-9;
-    double       M = 0;
-    double       J = 0;
-    double       S = 0;
-    double       D = 0;
 
-    colure(T, p, &M, &J, &S, &D);
+    calculation m;
+    calculation j;
+    calculation s;
+    calculation d;
 
-    char str[MAX];
+    calcinit(&m, &nomutex, mar, oakpark, T, T + EQS_D);
+    while (calctest(&m, &nomutex, toofar)) calcstep(&m, &nomutex, mar, oakpark);
 
-    snprintT(str, MAX, M);
+    calcinit(&j, &nomutex, jun, oakpark, T, T + EQS_D);
+    while (calctest(&j, &nomutex, toofar)) calcstep(&j, &nomutex, jun, oakpark);
+
+    calcinit(&s, &nomutex, sep, oakpark, T, T + EQS_D);
+    while (calctest(&s, &nomutex, toofar)) calcstep(&s, &nomutex, sep, oakpark);
+
+    calcinit(&d, &nomutex, dec, oakpark, T, T + EQS_D);
+    while (calctest(&d, &nomutex, toofar)) calcstep(&d, &nomutex, dec, oakpark);
+
+    char str[STRMAX];
+
+    snprintT(str, STRMAX, calcget(&m, &nomutex));
     assert_streq(str, want[year - 1991][0]);
-    snprintT(str, MAX, J);
+    snprintT(str, STRMAX, calcget(&j, &nomutex));
     assert_streq(str, want[year - 1991][1]);
-    snprintT(str, MAX, S);
+    snprintT(str, STRMAX, calcget(&s, &nomutex));
     assert_streq(str, want[year - 1991][2]);
-    snprintT(str, MAX, D);
+    snprintT(str, STRMAX, calcget(&d, &nomutex));
     assert_streq(str, want[year - 1991][3]);
   }
 }
 
-void test_sunrst() {
-  char str[MAX];
-
-  const double T    = toT(2026, 10, 31);
-  const double p    = 1e-7;
-  const double k[2] = {rad(+87.7845), rad(+41.8851)};
-
-  double P;
-  double N;
-
-  sunrst(T, p, k, &P, &N);
-
-  snprintT(str, MAX, P);
-  assert_streq(str, "2026-10-30 22:47:44");
-  snprintT(str, MAX, N);
-  assert_streq(str, "2026-10-31 12:22:30");
-}
-
 void test_calc_rst() {
   const double T = toT(2026, 10, 31);
-  const double U = T - HALF_DAY;
+  const double S = T - HALF_DAY;
 
   calculation n;
+  calculation p;
+
   calcinit(&n, &nomutex, rst, oakpark, T, T + RST_D);
   while (calctest(&n, &nomutex, toofar)) calcstep(&n, &nomutex, rst, oakpark);
 
-  calculation p;
-  calcinit(&p, &nomutex, rst, oakpark, U, U + RST_D);
+  calcinit(&p, &nomutex, rst, oakpark, S, S + RST_D);
   while (calctest(&p, &nomutex, toofar)) calcstep(&p, &nomutex, rst, oakpark);
 
-  char str[MAX];
+  char str[STRMAX];
 
-  snprintT(str, MAX, calcget(&p, &nomutex));
+  snprintT(str, STRMAX, calcget(&p, &nomutex));
   assert_streq(str, "2026-10-30 22:47:44");
-  snprintT(str, MAX, calcget(&n, &nomutex));
+  snprintT(str, STRMAX, calcget(&n, &nomutex));
   assert_streq(str, "2026-10-31 12:22:29");
-}
-
-void test_season() {
-  char str[MAX];
-
-  const double T = toT(2026, 10, 31);
-  const double p = 1e-9;
-
-  double P;
-  double N;
-
-  season(T, p, &P, &N);
-
-  snprintT(str, MAX, P);
-  assert_streq(str, "2026-09-23 00:06:21");
-  snprintT(str, MAX, N);
-  assert_streq(str, "2026-12-21 20:51:22");
-}
-
-void test_chart_h() {
-  const double L   = rad(+87.7845);
-  const double phi = rad(+41.8851);
-  const double T0  = toT(2026, 10, 30.5);
-  const double T1  = toT(2026, 10, 31.5);
-  const double p   = 1e-7;
-  const int    n   = 24 * 60;
-
-  for (int i = 0; i <= n; i++) {
-    const double T = T0 + (T1 - T0) * i / n;
-
-    solution S;
-
-    sunecl(&S, T, p);
-    sunequ(&S, T);
-    sunloc(&S, T, L, phi);
-
-    printf("%f %.12f\n", 24.0 * (T - T0) * 365250.0 - 12.0, deg(S.h));
-  }
-}
-
-void test_chart_lambda() {
-  const double T0 = toT(2026, 1, 1);
-  const double T1 = toT(2027, 1, 1);
-  const double p  = 1e-7;
-  const int    n  = 365;
-
-  for (int i = 0; i <= n; i++) {
-    const double T = T0 + (T1 - T0) * i / n;
-
-    solution S;
-    sunecl(&S, T, p);
-
-    printf("%f %f %f %f %f\n", (T - T0) * 365250.0,  //
-           signedrad(S.lambda),                      //
-           signedrad(S.lambda - M_PI / 2.0),         //
-           signedrad(S.lambda - M_PI),               //
-           signedrad(S.lambda - 3.0 * M_PI / 2.0));
-  }
 }
 
 void test_chart_seasons() {
   const double T0 = toT(2026, 1, 1);
   const double T1 = toT(2027, 1, 1);
-  const double p  = 1e-7;
   const int    n  = 365;
 
   for (int i = 0; i <= n; i++) {
-    const double T = T0 + (T1 - T0) * i / n;
-
+    const double T  = T0 + (T1 - T0) * i / n;
     const double M0 = mar(T, NULL);
     const double J0 = jun(T, NULL);
     const double S0 = sep(T, NULL);
     const double D0 = dec(T, NULL);
 
-    double M1;
-    double J1;
-    double S1;
-    double D1;
+    calculation m;
+    calculation j;
+    calculation s;
+    calculation d;
 
-    colure(T, p, &M1, &J1, &S1, &D1);
-    M1 = (M1 - T0) * 1000.0;
-    J1 = (J1 - T0) * 1000.0;
-    S1 = (S1 - T0) * 1000.0;
-    D1 = (D1 - T0) * 1000.0;
+    calcinit(&m, &nomutex, mar, oakpark, T, T + EQS_D);
+    while (calctest(&m, &nomutex, toofar)) calcstep(&m, &nomutex, mar, oakpark);
+
+    calcinit(&j, &nomutex, jun, oakpark, T, T + EQS_D);
+    while (calctest(&j, &nomutex, toofar)) calcstep(&j, &nomutex, jun, oakpark);
+
+    calcinit(&s, &nomutex, sep, oakpark, T, T + EQS_D);
+    while (calctest(&s, &nomutex, toofar)) calcstep(&s, &nomutex, sep, oakpark);
+
+    calcinit(&d, &nomutex, dec, oakpark, T, T + EQS_D);
+    while (calctest(&d, &nomutex, toofar)) calcstep(&d, &nomutex, dec, oakpark);
+
+    const double M1 = (calcget(&m, &nomutex) - T0) * 1000.0;
+    const double J1 = (calcget(&j, &nomutex) - T0) * 1000.0;
+    const double S1 = (calcget(&s, &nomutex) - T0) * 1000.0;
+    const double D1 = (calcget(&d, &nomutex) - T0) * 1000.0;
+
     printf("%f %f %f %f %f %f %f %f %f\n", (T - T0) * 365250.0,  //
            signedrad(M0), signedrad(J0), signedrad(S0), signedrad(D0), M1, J1,
            S1, D1);
@@ -328,11 +273,9 @@ int main(int argc, char** argv) {
   }
 
   test_ex11ab();
-  test_colure();
   test_p153();
-  test_sunrst();
+  test_calc_eqs();
   test_calc_rst();
-  test_season();
   test_display();
 
   return 0;
