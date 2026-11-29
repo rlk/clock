@@ -3,7 +3,6 @@
 #include <calc.h>
 #include <math.h>
 #include <print.h>
-#include <state.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +10,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <unit.h>
+#include <work.h>
 
 //------------------------------------------------------------------------------
 

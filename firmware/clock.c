@@ -13,7 +13,7 @@
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include "pico/time.h"
-#include "state.h"
+#include "work.h"
 
 #define DEVICES 12  // number of display devices
 #define DIGITS 8    // number of digits per device
