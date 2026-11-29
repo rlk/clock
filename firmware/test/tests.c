@@ -64,32 +64,37 @@ static const double oakpark[2] = {rad(+87.784), rad(+41.885)};
 
 //------------------------------------------------------------------------------
 
-void test_ex11ab() {
-  const double T0 = (2446895.50000 - 2451545.0) / 36525.0;
-  const double T1 = (2446896.30625 - 2451545.0) / 36525.0;
-  const double p  = 1e-7;
-  char         str[STRMAX];
+// Meeus, Example 11.a (p.84)
+void test_ex11a() {
+  char str[STRMAX];
 
-  const double s0 = toGMST(T0);
-  const double s1 = toGMST(T1);
+  const double T = (2446895.50000 - 2451545.0) / 36525.0;
 
-  snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s0) / 15);
+  snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(toGMST(T)) / 15);
   assert_streq(str, "     13.179546339397 (  13ʰ 10ᵐ 46.36682ˢ)");
-
-  snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(s1) / 15);
-  assert_streq(str, "      8.582524882972 (   8ʰ 34ᵐ 57.08958ˢ)");
 
   solution S;
 
-  sunecl(&S, T0 * 0.1, p);
-  sunequ(&S, T0 * 0.1);
-  sunloc(&S, T0 * 0.1, 0, 0);
+  sunecl(&S, T * 0.1, 1e-7);
+  sunequ(&S, T * 0.1);
+  sunloc(&S, T * 0.1, 0, 0);
 
   snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(S.theta0) / 15);
   assert_streq(str, "     13.179481984797 (  13ʰ 10ᵐ 46.13515ˢ)");
 }
 
-void test_p153() {
+// Meeus, Example 11.b (p.85)
+void test_ex11b() {
+  char str[STRMAX];
+
+  const double T = (2446896.30625 - 2451545.0) / 36525.0;
+
+  snprint3(str, STRMAX, "%20.12f (%c%3dʰ %2dᵐ %8.5fˢ)", deg(toGMST(T)) / 15);
+  assert_streq(str, "      8.582524882972 (   8ʰ 34ᵐ 57.08958ˢ)");
+}
+
+// Meeus, Example 24.a (p.153)
+void test_ex24a() {
   const double T = toT(1992, 10, 12.5);
   const double p = 1e-9;
   solution     S;
@@ -105,8 +110,8 @@ void test_p153() {
   assert_streq(str, "     -7.783817531467 (-  7° 47′  1.74311″)");
 }
 
-void test_calc_eqs() {
-  // Astronomical Algorithms, Meeus (1991) Table 26.E
+// Meeus, Table 26.E (p.170)
+void test_table26e() {
   const char* want[10][4] = {
       {"1991-03-21 03:02:55",   // off by 1 second!?
        "1991-06-21 21:19:46",   //
@@ -276,9 +281,10 @@ int main(int argc, char** argv) {
     }
   }
 
-  test_ex11ab();
-  test_p153();
-  test_calc_eqs();
+  test_ex11a();
+  test_ex11b();
+  test_ex24a();
+  test_table26e();
   test_calc_rst();
   test_clkmain();
 
