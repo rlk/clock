@@ -64,7 +64,7 @@ static const struct map bufmap[] = {
     {TX8_PIN, 2, 0}, {TX9_PIN, 2, 8}, {TXA_PIN, 2, 16}, {TXB_PIN, 2, 24},
 };
 
-static state    buffer[ROWS][COLS];
+static unit     buffer[ROWS][COLS];
 static uint16_t command[DEVICES][MAXC];
 static int      commands;
 
@@ -138,11 +138,11 @@ static void select_event(int state) {
 
   if (select_state == 3) {
     if (select_count > select_prev) {
-      state_select(&m, +1);
+      clkselect(&m, +1);
       select_prev = select_count;
     }
     if (select_count < select_prev) {
-      state_select(&m, -1);
+      clkselect(&m, -1);
       select_prev = select_count;
     }
   }
@@ -154,11 +154,11 @@ static void adjust_event(int state) {
 
   if (adjust_state == 3) {
     if (adjust_count > adjust_prev) {
-      state_adjust(&m, +1);
+      clkadjust(&m, +1);
       adjust_prev = adjust_count;
     }
     if (adjust_count < adjust_prev) {
-      state_adjust(&m, -1);
+      clkadjust(&m, -1);
       adjust_prev = adjust_count;
     }
   }
@@ -166,7 +166,7 @@ static void adjust_event(int state) {
 
 static void switch_event(int state) {
   absolute_time_t a = get_absolute_time();
-  state_switch(&m, state);
+  clkswitch(&m, state);
   absolute_time_t b = get_absolute_time();
 
   int64_t d = absolute_time_diff_us(a, b);
@@ -253,7 +253,8 @@ static void gpio_irq(uint gpio, uint32_t events) {
 //------------------------------------------------------------------------------
 
 static bool main_tick(repeating_timer_t* timer) {
-  state_main(&m, buffer, time(NULL));
+  clktime(&m, time(NULL));
+  clkmain(&m, buffer);
 
   for (int d = 0; d < DEVICES; d++) {
     int n = 0;
@@ -371,13 +372,12 @@ static void main_entry() {
 //------------------------------------------------------------------------------
 
 static bool work_tick(repeating_timer_t* timer) {
-  state_work(&m);
+  clkwork(&m);
   return true;
 }
 
 static bool work_init() {
   add_repeating_timer_us(-WORK_TICK_DELAY, work_tick, NULL, &work_tick_timer);
-
   return true;
 }
 

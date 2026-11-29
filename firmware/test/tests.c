@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <astro.h>
+#include <calc.h>
 #include <math.h>
 #include <print.h>
 #include <state.h>
@@ -9,6 +10,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <unit.h>
 
 //------------------------------------------------------------------------------
 
@@ -242,19 +244,21 @@ void test_chart_seasons() {
   }
 }
 
-void test_display() {
-  state  buf[ROWS][COLS];
+void test_clkmain() {
+  unit   buf[ROWS][COLS];
   char   str[COLS + 1];
   time_t time = 1791997200;
 
-  state_clear(buf);
-  state_main(&nomutex, buf, time);
+  unitclr(buf);
 
-  // state_digits(buf[0], str);
+  clktime(&nomutex, time);
+  clkmain(&nomutex, buf);
+
+  // unitdigs(buf[0], str);
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
-  state_digits(buf[1], str);
+  unitdigs(buf[1], str);
   assert_streq(str, "WED OCT 14 2O26 12 OO OO CDT    ");
-  // state_digits(buf[2], str);
+  // unitdigs(buf[2], str);
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
 }
 
@@ -276,7 +280,7 @@ int main(int argc, char** argv) {
   test_p153();
   test_calc_eqs();
   test_calc_rst();
-  test_display();
+  test_clkmain();
 
   return 0;
 }
