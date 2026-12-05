@@ -191,6 +191,12 @@ void sunloc(solution* S, double T, double L, double phi) {
   S->h = asin(sin(phi) * sin(S->delta) + cos(phi) * cos(S->delta) * cos(S->H));
 }
 
+void sunall(solution *S, double T, double p, double L, double phi) {
+  sunecl(S, T, p);
+  sunequ(S, T);
+  sunloc(S, T, L, phi);
+}
+
 //------------------------------------------------------------------------------
 
 // Returns 0 when T is a March equinox.
@@ -221,13 +227,23 @@ double dec(double T, const double* unused) {
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
-// Returns 0 when T is a sunrise or sunset.
+// Returns 0 when T is a local sunrise or sunset.
 double rst(double T, const double* location) {
   solution S;
-
-  sunecl(&S, T, 1e-7);
-  sunequ(&S, T);
-  sunloc(&S, T, location[0], location[1]);
-
+  sunall(&S, T, 1e-7, location[0], location[1]);
   return S.h - SUN_STD_ALT;
+}
+
+// Returns 0 when T is the local solar meridian transit (noon).
+double xit(double T, const double* location) {
+  solution S;
+  sunall(&S, T, 1e-7, location[0], location[1]);
+  return S.H;
+}
+
+// Returns 0 when T is local solar midnight.
+double mid(double T, const double* location) {
+  solution S;
+  sunall(&S, T, 1e-7, location[0], location[1]);
+  return unsignedrad(S.H) - M_PI_2;
 }

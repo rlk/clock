@@ -5,6 +5,8 @@ import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
+from matplotlib.ticker import MultipleLocator
+
 mpl.rcParams['toolbar'] = 'None'
 
 
@@ -91,6 +93,7 @@ fig, ax = plt.subplots()
 
 nav = MouseNavigation(ax)
 
+# plt.gca().xaxis.set_major_locator(MultipleLocator(45))
 plt.grid(alpha=0.25)
 
 for k, v in a.items():

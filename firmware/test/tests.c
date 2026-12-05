@@ -56,16 +56,16 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
 
 #define STRMAX 64
 
-static void nop() {
+static void empty() {
 }
 
-static mutex        nomutex    = {nop, nop};
+static mutex        nop        = {empty, empty};
 static const double oakpark[2] = {rad(+87.784), rad(+41.885)};
 
 //------------------------------------------------------------------------------
 
 // Meeus, Example 11.a (p.84)
-void test_ex11a() {
+void test_example11a() {
   char str[STRMAX];
 
   const double T = (2446895.50000 - 2451545.0) / 36525.0;
@@ -84,7 +84,7 @@ void test_ex11a() {
 }
 
 // Meeus, Example 11.b (p.85)
-void test_ex11b() {
+void test_example11b() {
   char str[STRMAX];
 
   const double T = (2446896.30625 - 2451545.0) / 36525.0;
@@ -94,7 +94,7 @@ void test_ex11b() {
 }
 
 // Meeus, Example 24.a (p.153)
-void test_ex24a() {
+void test_example24a() {
   const double T = toT(1992, 10, 12.5);
   const double p = 1e-9;
   solution     S;
@@ -163,90 +163,95 @@ void test_table26e() {
     calculation s;
     calculation d;
 
-    calcinit(&m, &nomutex, mar, oakpark, T, T + EQS_D);
-    while (calctest(&m, &nomutex, toofar)) calcstep(&m, &nomutex, mar, oakpark);
+    calcinit(&m, &nop, mar, oakpark, T, T + EQS_D);
+    while (calctest(&m, &nop, toofar)) calcstep(&m, &nop, mar, oakpark);
 
-    calcinit(&j, &nomutex, jun, oakpark, T, T + EQS_D);
-    while (calctest(&j, &nomutex, toofar)) calcstep(&j, &nomutex, jun, oakpark);
+    calcinit(&j, &nop, jun, oakpark, T, T + EQS_D);
+    while (calctest(&j, &nop, toofar)) calcstep(&j, &nop, jun, oakpark);
 
-    calcinit(&s, &nomutex, sep, oakpark, T, T + EQS_D);
-    while (calctest(&s, &nomutex, toofar)) calcstep(&s, &nomutex, sep, oakpark);
+    calcinit(&s, &nop, sep, oakpark, T, T + EQS_D);
+    while (calctest(&s, &nop, toofar)) calcstep(&s, &nop, sep, oakpark);
 
-    calcinit(&d, &nomutex, dec, oakpark, T, T + EQS_D);
-    while (calctest(&d, &nomutex, toofar)) calcstep(&d, &nomutex, dec, oakpark);
+    calcinit(&d, &nop, dec, oakpark, T, T + EQS_D);
+    while (calctest(&d, &nop, toofar)) calcstep(&d, &nop, dec, oakpark);
 
     char str[STRMAX];
 
-    snprintT(str, STRMAX, calcget(&m, &nomutex));
+    snprintT(str, STRMAX, calcget(&m, &nop));
     assert_streq(str, want[year - 1991][0]);
-    snprintT(str, STRMAX, calcget(&j, &nomutex));
+    snprintT(str, STRMAX, calcget(&j, &nop));
     assert_streq(str, want[year - 1991][1]);
-    snprintT(str, STRMAX, calcget(&s, &nomutex));
+    snprintT(str, STRMAX, calcget(&s, &nop));
     assert_streq(str, want[year - 1991][2]);
-    snprintT(str, STRMAX, calcget(&d, &nomutex));
+    snprintT(str, STRMAX, calcget(&d, &nop));
     assert_streq(str, want[year - 1991][3]);
   }
 }
 
-void test_calc_rst() {
-  const double T = toT(2026, 10, 31);
-  const double S = T - HALF_DAY;
+void test_calc_xit() {
+  const double T = toT(2026, 10, 31) + DAYS * oakpark[0] / 2.0 / M_PI;
 
-  calculation n;
-  calculation p;
+  calculation c;
 
-  calcinit(&n, &nomutex, rst, oakpark, T, T + RST_D);
-  while (calctest(&n, &nomutex, toofar)) calcstep(&n, &nomutex, rst, oakpark);
-
-  calcinit(&p, &nomutex, rst, oakpark, S, S + RST_D);
-  while (calctest(&p, &nomutex, toofar)) calcstep(&p, &nomutex, rst, oakpark);
+  calcinit(&c, &nop, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
+  while (calctest(&c, &nop, toofar)) calcbin(&c, &nop, xit, oakpark);
 
   char str[STRMAX];
 
-  snprintT(str, STRMAX, calcget(&p, &nomutex));
-  assert_streq(str, "2026-10-30 22:47:44");
-  snprintT(str, STRMAX, calcget(&n, &nomutex));
-  assert_streq(str, "2026-10-31 12:22:29");
+  snprintT(str, STRMAX, calcget(&c, &nop));
+  assert_streq(str, "2026-10-31 17:34:45");
 }
 
-void test_chart_seasons() {
-  const double T0 = toT(2026, 1, 1);
-  const double T1 = toT(2027, 1, 1);
-  const int    n  = 365;
+void test_calc_rst() {
+  // T gives mean local noon
+  const double T = toT(2026, 10, 31) + DAYS * oakpark[0] / 2.0 / M_PI;
 
-  for (int i = 0; i <= n; i++) {
-    const double T  = T0 + (T1 - T0) * i / n;
-    const double M0 = mar(T, NULL);
-    const double J0 = jun(T, NULL);
-    const double S0 = sep(T, NULL);
-    const double D0 = dec(T, NULL);
+  calculation p;
+  calculation m;
+  calculation n;
 
-    calculation m;
-    calculation j;
-    calculation s;
-    calculation d;
+  // Find the local meredian transit of the sun (apparent noon).
+  calcinit(&m, &nop, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
+  while (calctest(&m, &nop, toofar)) calcbin(&m, &nop, xit, oakpark);
 
-    calcinit(&m, &nomutex, mar, oakpark, T, T + EQS_D);
-    while (calctest(&m, &nomutex, toofar)) calcstep(&m, &nomutex, mar, oakpark);
+  const double x0 = T;
+  const double x1 = calcget(&m, &nop);
 
-    calcinit(&j, &nomutex, jun, oakpark, T, T + EQS_D);
-    while (calctest(&j, &nomutex, toofar)) calcstep(&j, &nomutex, jun, oakpark);
+  calcinit(&m, &nop, rst, oakpark, x0, x1);
 
-    calcinit(&s, &nomutex, sep, oakpark, T, T + EQS_D);
-    while (calctest(&s, &nomutex, toofar)) calcstep(&s, &nomutex, sep, oakpark);
+  const double y0 = calcy0(&m, &nop);
+  const double y1 = calcy1(&m, &nop);
 
-    calcinit(&d, &nomutex, dec, oakpark, T, T + EQS_D);
-    while (calctest(&d, &nomutex, toofar)) calcstep(&d, &nomutex, dec, oakpark);
+  if (y0 > 0) {
+    // if the sun rises today
 
-    const double M1 = (calcget(&m, &nomutex) - T0) * 1000.0;
-    const double J1 = (calcget(&j, &nomutex) - T0) * 1000.0;
-    const double S1 = (calcget(&s, &nomutex) - T0) * 1000.0;
-    const double D1 = (calcget(&d, &nomutex) - T0) * 1000.0;
+    if (y1 > 0) {
+      // If the sun is up
+      calcinit(&p, &nop, rst, oakpark, x1 - 0.5 * DAYS, x1);
+      calcinit(&n, &nop, rst, oakpark, x1, x1 + 0.5 * DAYS);
 
-    printf("%f %f %f %f %f %f %f %f %f\n", (T - T0) * 365250.0,  //
-           signedrad(M0), signedrad(J0), signedrad(S0), signedrad(D0), M1, J1,
-           S1, D1);
+    } else if (x0 < x1) {
+      // If the sun is down and T is before noon
+      calcinit(&p, &nop, rst, oakpark, x1 - DAYS, x1 - 0.5 * DAYS);
+      calcinit(&n, &nop, rst, oakpark, x1 - 0.5 * DAYS, x1);
+
+    } else {
+      // If the sun is down and T is after noon
+      calcinit(&p, &nop, rst, oakpark, x1, x1 + 0.5 * DAYS);
+      calcinit(&n, &nop, rst, oakpark, x1 + 0.5 * DAYS, x1 + DAYS);
+    }
+
+    while (calctest(&p, &nop, toofar)) calcbin(&p, &nop, rst, oakpark);
+    while (calctest(&n, &nop, toofar)) calcbin(&n, &nop, rst, oakpark);
   }
+  char str[STRMAX];
+
+  snprintT(str, STRMAX, calcget(&p, &nop));
+  assert_streq(str, "2026-10-31 12:22:29");
+  snprintT(str, STRMAX, calcget(&m, &nop));
+  assert_streq(str, "2026-10-31 17:34:45");
+  snprintT(str, STRMAX, calcget(&n, &nop));
+  assert_streq(str, "2026-10-31 22:46:26");
 }
 
 void test_clkmain() {
@@ -256,8 +261,8 @@ void test_clkmain() {
 
   unitclr(buf);
 
-  clktime(&nomutex, time);
-  clkmain(&nomutex, buf);
+  clktime(&nop, time);
+  clkmain(&nop, buf);
 
   // unitdigs(buf[0], str);
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
@@ -265,6 +270,46 @@ void test_clkmain() {
   assert_streq(str, "WED OCT 14 2O26 12 OO OO CDT    ");
   // unitdigs(buf[2], str);
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
+}
+
+void test_clkwork() {
+  unit   buf[ROWS][COLS];
+  char   str[COLS + 1];
+  time_t time = 1791997200;
+
+  unitclr(buf);
+
+  clktime(&nop, time);
+  clkswitch(&nop, false);
+
+  while (clkwork(&nop)) {
+    char n[COLS + 1];
+    char p[COLS + 1];
+    clkmain(&nop, buf);
+    unitdigs(buf[0], n);
+    unitdigs(buf[2], p);
+  }
+
+  // TODO: it's giving sunrise and sunset on TUE OCT 13.
+  // unitdigs(buf[0], str);
+  // assert_streq(str, "WED OCT 14 2O26 18 12 38 CDT    ");
+  unitdigs(buf[1], str);
+  assert_streq(str, "WED OCT 14 2O26 12 OO OO CDT    ");
+  // unitdigs(buf[2], str);
+  // assert_streq(str, "WED OCT 14 2O26 07 O1 21 CDT    ");
+}
+
+void test_chart_altitude() {
+  const double T0 = toT(2026, 10, 1);
+  const double T1 = toT(2026, 10, 14);
+  const int    n  = 500;
+
+  for (int i = 0; i <= n; i++) {
+    const double T = T0 + (T1 - T0) * i / n;
+    const double h = rst(T, oakpark);
+
+    printf("%f %f\n", (T - T0) * 365250.0, deg(h));
+  }
 }
 
 int main(int argc, char** argv) {
@@ -276,17 +321,19 @@ int main(int argc, char** argv) {
   while ((c = getopt(argc, argv, "p")) != -1) {
     switch (c) {
       case 'p':
-        test_chart_seasons();
+        test_chart_altitude();
         return 0;
     }
   }
 
-  test_ex11a();
-  test_ex11b();
-  test_ex24a();
+  test_example11a();
+  test_example11b();
+  test_example24a();
   test_table26e();
   test_calc_rst();
+  test_calc_xit();
   test_clkmain();
+  test_clkwork();
 
   return 0;
 }
