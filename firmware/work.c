@@ -11,15 +11,17 @@
 
 static int count = 0;  // Display redraw count
 
-static time_t value = 0;      // Current time
-static bool   dirty = false;  // Recalculation needed
+static time_t current = 0;
+static time_t sunrise = 0;
+static time_t sunset  = 0;
+static bool   dirty   = false;
 
-static calculation prev_rst;  // Previous sunrise or sunset
-static calculation next_rst;  // Next sunrise or sunset
-static calculation prev_eqs;  // Previous equinox or solstice
-static calculation next_eqs;  // Next equinox or solstice
-static calculation prev_aps;  // Previous perihelion or aphelion
-static calculation next_aps;  // Next perihelion or aphelion
+// static calculation prev_rst;  // Previous sunrise or sunset
+// static calculation next_rst;  // Next sunrise or sunset
+// static calculation prev_eqs;  // Previous equinox or solstice
+// static calculation next_eqs;  // Next equinox or solstice
+// static calculation prev_aps;  // Previous perihelion or aphelion
+// static calculation next_aps;  // Next perihelion or aphelion
 
 static double location[] = {
     rad(+87.7845),
@@ -32,7 +34,7 @@ static int  selected = 0;
 
 //------------------------------------------------------------------------------
 
-// January 1, 2000 at 12:00:00 PM UTC in seconds since the Unix Epoch.
+// January 1, 2000, 12:00:00 PM UTC in seconds since the Unix Epoch.
 #define J2000 946728000.0
 
 // Returns the Julian millenium for a time in seconds since the Unix Epoch.
@@ -88,7 +90,7 @@ static time_t add_mday(time_t t, int d) {
 }
 
 //------------------------------------------------------------------------------
-
+/*
 static void rst_update(mutex* m, double T) {
   const double o = 12.0 / 365250.0 / 24.0;
 
@@ -102,16 +104,17 @@ static void rst_update(mutex* m, double T) {
     calcinit(&prev_rst, m, rst, location, T - o, T - o + RST_D);
   }
 }
+*/
 
-static void set_value(mutex* m, time_t t) {
+static void set_current(mutex* m, time_t t) {
   m->enter();
-  value = t;
+  current = t;
   m->leave();
 }
 
-static time_t get_value(mutex* m) {
+static time_t get_current(mutex* m) {
   m->enter();
-  time_t t = value;
+  time_t t = current;
   m->leave();
   return t;
 }
@@ -121,7 +124,7 @@ static void set_dirty(mutex* m) {
   dirty = true;
   m->leave();
 }
-
+/*
 static bool check(mutex* m) {
   m->enter();
   bool   d = dirty;
@@ -154,22 +157,46 @@ static bool step(mutex* m) {
   }
   return false;
 }
+*/
+//------------------------------------------------------------------------------
+
+void go(mutex* m) {
+  printf("Go! %d\n", (int) get_current(m));
+
+  m->enter();
+  sunrise = current - 10;
+  sunset  = current + 10;
+  m->leave();
+
+  /* while some state is not met */
+  /*     keep looping */
+  /*     don't assume we're doing a task start-to-finish */
+  /*     and don't assume the inputs are constant through the run */
+}
 
 //------------------------------------------------------------------------------
 
-void clktime(mutex* m, time_t t) {
-  set_value(m, t);
+/*
+
+Consider flushing the read FIFO when work is complete
+  This will eliminate redundant updates
+
+Also maybe flush on startup
+
+Ensure the main thread doesn't block on a full FIFO.
+
+*/
+
+void clk_time(mutex* m, time_t t) {
+  printf("Set %d\n", (int) t);
+  set_current(m, t);
 }
 
-bool clkwork(mutex* m) {
-  if (check(m)) {
-    return true;
-  } else {
-    return step(m);
-  }
+void clk_work(mutex* m, uint32_t unused) {
+  go(m);
 }
 
-void clkmain(mutex* m, unit buf[ROWS][COLS]) {
+void clk_main(mutex* m, unit buf[ROWS][COLS]) {
   count++;
 
   if (set) {
@@ -189,9 +216,15 @@ void clkmain(mutex* m, unit buf[ROWS][COLS]) {
       }
     }
 
-    unittime(buf[0], totime(calcget(&next_rst, m)));
-    unittime(buf[1], get_value(m));
-    unittime(buf[2], totime(calcget(&prev_rst, m)));
+    m->enter();
+    const time_t current_c = current;
+    const time_t sunrise_c = sunrise;
+    const time_t sunset_c  = sunset;
+    m->leave();
+
+    unittime(buf[0], sunrise_c);
+    unittime(buf[1], current_c);
+    unittime(buf[2], sunset_c);
 
     buf[ROWS - 1][COLS - 1].dot = count % 2;
   }
@@ -199,18 +232,18 @@ void clkmain(mutex* m, unit buf[ROWS][COLS]) {
 
 //------------------------------------------------------------------------------
 
-void clkswitch(mutex* m, bool b) {
+void clk_switch(mutex* m, bool b) {
   set = b;
   set_dirty(m);
 }
 
-void clkselect(mutex* m, int d) {
+void clk_select(mutex* m, int d) {
   selected += d;
   set_dirty(m);
 }
 
-void clkadjust(mutex* m, int d) {
+void clk_adjust(mutex* m, int d) {
   adjusted += d;
-  set_value(m, add_mday(get_value(m), d));
+  set_current(m, add_mday(get_current(m), d));
   set_dirty(m);
 }

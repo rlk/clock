@@ -163,27 +163,27 @@ void test_table26e() {
     calculation s;
     calculation d;
 
-    calcinit(&m, &nop, mar, oakpark, T, T + EQS_D);
-    while (calctest(&m, &nop, toofar)) calcstep(&m, &nop, mar, oakpark);
+    calc_init(&m, mar, oakpark, T, T + EQS_D);
+    while (calc_test(&m, toofar)) calc_step(&m, mar, oakpark);
 
-    calcinit(&j, &nop, jun, oakpark, T, T + EQS_D);
-    while (calctest(&j, &nop, toofar)) calcstep(&j, &nop, jun, oakpark);
+    calc_init(&j, jun, oakpark, T, T + EQS_D);
+    while (calc_test(&j, toofar)) calc_step(&j, jun, oakpark);
 
-    calcinit(&s, &nop, sep, oakpark, T, T + EQS_D);
-    while (calctest(&s, &nop, toofar)) calcstep(&s, &nop, sep, oakpark);
+    calc_init(&s, sep, oakpark, T, T + EQS_D);
+    while (calc_test(&s, toofar)) calc_step(&s, sep, oakpark);
 
-    calcinit(&d, &nop, dec, oakpark, T, T + EQS_D);
-    while (calctest(&d, &nop, toofar)) calcstep(&d, &nop, dec, oakpark);
+    calc_init(&d, dec, oakpark, T, T + EQS_D);
+    while (calc_test(&d, toofar)) calc_step(&d, dec, oakpark);
 
     char str[STRMAX];
 
-    snprintT(str, STRMAX, calcget(&m, &nop));
+    snprintT(str, STRMAX, m.x0);
     assert_streq(str, want[year - 1991][0]);
-    snprintT(str, STRMAX, calcget(&j, &nop));
+    snprintT(str, STRMAX, j.x0);
     assert_streq(str, want[year - 1991][1]);
-    snprintT(str, STRMAX, calcget(&s, &nop));
+    snprintT(str, STRMAX, s.x0);
     assert_streq(str, want[year - 1991][2]);
-    snprintT(str, STRMAX, calcget(&d, &nop));
+    snprintT(str, STRMAX, d.x0);
     assert_streq(str, want[year - 1991][3]);
   }
 }
@@ -193,12 +193,12 @@ void test_calc_xit() {
 
   calculation c;
 
-  calcinit(&c, &nop, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
-  while (calctest(&c, &nop, toofar)) calcbin(&c, &nop, xit, oakpark);
+  calc_init(&c, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
+  while (calc_test(&c, toofar)) calc_step(&c, xit, oakpark);
 
   char str[STRMAX];
 
-  snprintT(str, STRMAX, calcget(&c, &nop));
+  snprintT(str, STRMAX, c.x0);
   assert_streq(str, "2026-10-31 17:34:45");
 }
 
@@ -211,58 +211,58 @@ void test_calc_rst() {
   calculation n;
 
   // Find the local meredian transit of the sun (apparent noon).
-  calcinit(&m, &nop, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
-  while (calctest(&m, &nop, toofar)) calcbin(&m, &nop, xit, oakpark);
+  calc_init(&m, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
+  while (calc_test(&m, toofar)) calc_step(&m, xit, oakpark);
 
   const double x0 = T;
-  const double x1 = calcget(&m, &nop);
+  const double x1 = m.x0;
 
-  calcinit(&m, &nop, rst, oakpark, x0, x1);
+  calc_init(&m, rst, oakpark, x0, x1);
 
-  const double y0 = calcy0(&m, &nop);
-  const double y1 = calcy1(&m, &nop);
+  const double y0 = m.y0;
+  const double y1 = m.y1;
 
   if (y0 > 0) {
     // if the sun rises today
 
     if (y1 > 0) {
       // If the sun is up
-      calcinit(&p, &nop, rst, oakpark, x1 - 0.5 * DAYS, x1);
-      calcinit(&n, &nop, rst, oakpark, x1, x1 + 0.5 * DAYS);
+      calc_init(&p, rst, oakpark, x1 - 0.5 * DAYS, x1);
+      calc_init(&n, rst, oakpark, x1, x1 + 0.5 * DAYS);
 
     } else if (x0 < x1) {
       // If the sun is down and T is before noon
-      calcinit(&p, &nop, rst, oakpark, x1 - DAYS, x1 - 0.5 * DAYS);
-      calcinit(&n, &nop, rst, oakpark, x1 - 0.5 * DAYS, x1);
+      calc_init(&p, rst, oakpark, x1 - DAYS, x1 - 0.5 * DAYS);
+      calc_init(&n, rst, oakpark, x1 - 0.5 * DAYS, x1);
 
     } else {
       // If the sun is down and T is after noon
-      calcinit(&p, &nop, rst, oakpark, x1, x1 + 0.5 * DAYS);
-      calcinit(&n, &nop, rst, oakpark, x1 + 0.5 * DAYS, x1 + DAYS);
+      calc_init(&p, rst, oakpark, x1, x1 + 0.5 * DAYS);
+      calc_init(&n, rst, oakpark, x1 + 0.5 * DAYS, x1 + DAYS);
     }
 
-    while (calctest(&p, &nop, toofar)) calcbin(&p, &nop, rst, oakpark);
-    while (calctest(&n, &nop, toofar)) calcbin(&n, &nop, rst, oakpark);
+    while (calc_test(&p, toofar)) calc_step(&p, rst, oakpark);
+    while (calc_test(&n, toofar)) calc_step(&n, rst, oakpark);
   }
   char str[STRMAX];
 
-  snprintT(str, STRMAX, calcget(&p, &nop));
+  snprintT(str, STRMAX, p.x0);
   assert_streq(str, "2026-10-31 12:22:29");
-  snprintT(str, STRMAX, calcget(&m, &nop));
+  snprintT(str, STRMAX, m.x0);
   assert_streq(str, "2026-10-31 17:34:45");
-  snprintT(str, STRMAX, calcget(&n, &nop));
+  snprintT(str, STRMAX, n.x0);
   assert_streq(str, "2026-10-31 22:46:26");
 }
 
-void test_clkmain() {
+void test_clk_main() {
   unit   buf[ROWS][COLS];
   char   str[COLS + 1];
   time_t time = 1791997200;
 
   unitclr(buf);
 
-  clktime(&nop, time);
-  clkmain(&nop, buf);
+  clk_time(&nop, time);
+  clk_main(&nop, buf);
 
   // unitdigs(buf[0], str);
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
@@ -272,31 +272,28 @@ void test_clkmain() {
   // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
 }
 
-void test_clkwork() {
+void test_clk_work() {
   unit   buf[ROWS][COLS];
-  char   str[COLS + 1];
   time_t time = 1791997200;
 
   unitclr(buf);
 
-  clktime(&nop, time);
-  clkswitch(&nop, false);
+  clk_time(&nop, time);
+  clk_switch(&nop, false);
+  clk_work(&nop, WORK_GO);
+  clk_main(&nop, buf);
 
-  while (clkwork(&nop)) {
-    char n[COLS + 1];
-    char p[COLS + 1];
-    clkmain(&nop, buf);
-    unitdigs(buf[0], n);
-    unitdigs(buf[2], p);
-  }
+  char p[COLS + 1];
+  char m[COLS + 1];
+  char n[COLS + 1];
 
-  // TODO: it's giving sunrise and sunset on TUE OCT 13.
-  // unitdigs(buf[0], str);
-  // assert_streq(str, "WED OCT 14 2O26 18 12 38 CDT    ");
-  unitdigs(buf[1], str);
-  assert_streq(str, "WED OCT 14 2O26 12 OO OO CDT    ");
-  // unitdigs(buf[2], str);
-  // assert_streq(str, "WED OCT 14 2O26 07 O1 21 CDT    ");
+  unitdigs(buf[0], n);
+  unitdigs(buf[1], m);
+  unitdigs(buf[2], p);
+
+  assert_streq(n, "WED OCT 14 2O26 18 12 38 CDT    ");
+  assert_streq(m, "WED OCT 14 2O26 12 OO OO CDT    ");
+  assert_streq(p, "WED OCT 14 2O26 07 O1 21 CDT    ");
 }
 
 void test_chart_altitude() {
@@ -332,8 +329,8 @@ int main(int argc, char** argv) {
   test_table26e();
   test_calc_rst();
   test_calc_xit();
-  test_clkmain();
-  test_clkwork();
+  test_clk_main();
+  test_clk_work();
 
   return 0;
 }

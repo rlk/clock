@@ -138,11 +138,11 @@ static void select_event(int state) {
 
   if (select_state == 3) {
     if (select_count > select_prev) {
-      clkselect(&m, +1);
+      clk_select(&m, +1);
       select_prev = select_count;
     }
     if (select_count < select_prev) {
-      clkselect(&m, -1);
+      clk_select(&m, -1);
       select_prev = select_count;
     }
   }
@@ -154,11 +154,11 @@ static void adjust_event(int state) {
 
   if (adjust_state == 3) {
     if (adjust_count > adjust_prev) {
-      clkadjust(&m, +1);
+      clk_adjust(&m, +1);
       adjust_prev = adjust_count;
     }
     if (adjust_count < adjust_prev) {
-      clkadjust(&m, -1);
+      clk_adjust(&m, -1);
       adjust_prev = adjust_count;
     }
   }
@@ -166,7 +166,7 @@ static void adjust_event(int state) {
 
 static void switch_event(int state) {
   absolute_time_t a = get_absolute_time();
-  clkswitch(&m, state);
+  clk_switch(&m, state);
   absolute_time_t b = get_absolute_time();
 
   int64_t d = absolute_time_diff_us(a, b);
@@ -252,9 +252,20 @@ static void gpio_irq(uint gpio, uint32_t events) {
 
 //------------------------------------------------------------------------------
 
+static time_t previous = 0;
+
 static bool main_tick(repeating_timer_t* timer) {
-  clktime(&m, time(NULL));
-  clkmain(&m, buffer);
+  const time_t current = time(NULL);
+
+  if (previous != current) {
+    clk_time(&m, current);
+    previous = current;
+
+    if (multicore_fifo_wready()) {
+      multicore_fifo_push_blocking(WORK_GO);
+    }
+  }
+  clk_main(&m, buffer);
 
   for (int d = 0; d < DEVICES; d++) {
     int n = 0;
@@ -371,20 +382,10 @@ static void main_entry() {
 
 //------------------------------------------------------------------------------
 
-static bool work_tick(repeating_timer_t* timer) {
-  clkwork(&m);
-  return true;
-}
-
-static bool work_init() {
-  add_repeating_timer_us(-WORK_TICK_DELAY, work_tick, NULL, &work_tick_timer);
-  return true;
-}
-
 static void work_entry() {
-  if (work_init()) {
-    while (true) {
-      __wfi();
+  while (true) {
+    if (multicore_fifo_rvalid()) {
+      clk_work(&m, multicore_fifo_pop_blocking());
     }
   }
 }
@@ -403,6 +404,9 @@ int main() {
   setclock();
   stdio_init_all();
   critical_section_init(&critical_section);
+
+  multicore_reset_core1();
   multicore_launch_core1(work_entry);
+
   main_entry();
 }
