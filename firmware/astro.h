@@ -43,7 +43,6 @@ double jun(double T, const double* unused);
 double sep(double T, const double* unused);
 double dec(double T, const double* unused);
 double rst(double T, const double* location);
-double xit(double T, const double* location);
-double mid(double T, const double* location);
+double lha(double T, const double* location);
 
 #endif

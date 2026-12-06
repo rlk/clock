@@ -12,7 +12,7 @@ void calc_init(calculation* c, function f, const double* k, double x0,
   c->x0 = x0;
   c->y0 = f(x0, k);
   c->x1 = x1;
-  c->y1 = f(x1, k);
+  c->y1 = (x0 == x1) ? c->y0 : f(x1, k);
 }
 
 bool calc_test(calculation* c, predicate p) {

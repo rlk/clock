@@ -193,8 +193,8 @@ void test_calc_xit() {
 
   calculation c;
 
-  calc_init(&c, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
-  while (calc_test(&c, toofar)) calc_step(&c, xit, oakpark);
+  calc_init(&c, lha, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
+  while (calc_test(&c, toofar)) calc_step(&c, lha, oakpark);
 
   char str[STRMAX];
 
@@ -211,8 +211,8 @@ void test_calc_rst() {
   calculation n;
 
   // Find the local meredian transit of the sun (apparent noon).
-  calc_init(&m, xit, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
-  while (calc_test(&m, toofar)) calc_step(&m, xit, oakpark);
+  calc_init(&m, lha, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
+  while (calc_test(&m, toofar)) calc_step(&m, lha, oakpark);
 
   const double x0 = T;
   const double x1 = m.x0;
@@ -274,26 +274,25 @@ void test_clk_main() {
 
 void test_clk_work() {
   unit   buf[ROWS][COLS];
-  time_t time = 1791997200;
+  time_t time = 1793466000;
 
   unitclr(buf);
 
   clk_time(&nop, time);
-  clk_switch(&nop, false);
   clk_work(&nop, WORK_GO);
   clk_main(&nop, buf);
 
-  char p[COLS + 1];
-  char m[COLS + 1];
   char n[COLS + 1];
+  char m[COLS + 1];
+  char p[COLS + 1];
 
   unitdigs(buf[0], n);
   unitdigs(buf[1], m);
   unitdigs(buf[2], p);
 
-  assert_streq(n, "WED OCT 14 2O26 18 12 38 CDT    ");
-  assert_streq(m, "WED OCT 14 2O26 12 OO OO CDT    ");
-  assert_streq(p, "WED OCT 14 2O26 07 O1 21 CDT    ");
+  assert_streq(n, "SAT OCT 31 2O26 17 46 2S CDT    ");
+  assert_streq(m, "SAT OCT 31 2O26 12 OO OO CDT    ");
+  assert_streq(p, "SAT OCT 31 2O26 O7 22 29 CDT    ");
 }
 
 void test_chart_altitude() {

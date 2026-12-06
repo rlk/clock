@@ -234,16 +234,9 @@ double rst(double T, const double* location) {
   return S.h - SUN_STD_ALT;
 }
 
-// Returns 0 when T is the local solar meridian transit (noon).
-double xit(double T, const double* location) {
+// Local hour angle returns 0 when T is solar noon.
+double lha(double T, const double* location) {
   solution S;
   sunall(&S, T, 1e-7, location[0], location[1]);
   return S.H;
-}
-
-// Returns 0 when T is local solar midnight.
-double mid(double T, const double* location) {
-  solution S;
-  sunall(&S, T, 1e-7, location[0], location[1]);
-  return unsignedrad(S.H) - M_PI_2;
 }
