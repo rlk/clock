@@ -170,7 +170,7 @@ static calculation prev_aps;  // Previous perihelion or aphelion
 static void calc_noon_xit(double T) {
   const double d = location[0] / 2.0 / M_PI;
   const double a = T * 365250.0;
-  const double b = round(a + d);
+  const double b = round(a - d);
   const double U = b / 365250.0;
 
   calc_init(&noon_xit, lha, location, U - 0.5 * HOURS, U + 0.5 * HOURS);
@@ -247,17 +247,6 @@ void go(mutex* m) {
 /*     and don't assume the inputs are constant through the run */
 
 //------------------------------------------------------------------------------
-
-/*
-
-Consider flushing the read FIFO when work is complete
-  This will eliminate redundant updates
-
-Also maybe flush on startup
-
-Ensure the main thread doesn't block on a full FIFO.
-
-*/
 
 void clk_time(mutex* m, time_t t) {
   set_current(m, t);

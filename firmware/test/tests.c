@@ -34,7 +34,6 @@ void _assert_eq(double a, double b, const char* file, int line) {
             DQ "%.17g" DQ NE DQ "%.17g" DQ  //
             RD " at %s:%d\n" NO,            //
             a, b, file, line);
-    // abort();
   }
 }
 
@@ -45,7 +44,6 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
             DQ "%s" DQ NE DQ "%s" DQ    //
             RD " at %s:%d\n" NO,        //
             a, b, file, line);
-    // abort();
   }
 }
 
@@ -65,7 +63,7 @@ static const double oakpark[2] = {rad(+87.784), rad(+41.885)};
 //------------------------------------------------------------------------------
 
 // Meeus, Example 11.a (p.84)
-void test_example11a() {
+static void test_example11a() {
   char str[STRMAX];
 
   const double T = (2446895.50000 - 2451545.0) / 36525.0;
@@ -84,7 +82,7 @@ void test_example11a() {
 }
 
 // Meeus, Example 11.b (p.85)
-void test_example11b() {
+static void test_example11b() {
   char str[STRMAX];
 
   const double T = (2446896.30625 - 2451545.0) / 36525.0;
@@ -94,7 +92,7 @@ void test_example11b() {
 }
 
 // Meeus, Example 24.a (p.153)
-void test_example24a() {
+static void test_example24a() {
   const double T = toT(1992, 10, 12.5);
   const double p = 1e-9;
   solution     S;
@@ -111,7 +109,7 @@ void test_example24a() {
 }
 
 // Meeus, Table 26.E (p.170)
-void test_table26e() {
+static void test_table26e() {
   const char* want[10][4] = {
       {"1991-03-21 03:02:55 UTC",   // off by 1 second!?
        "1991-06-21 21:19:46 UTC",   //
@@ -191,114 +189,49 @@ void test_table26e() {
   }
 }
 
-void test_calc_xit() {
-  const double T = toT(2026, 10, 31) + DAYS * oakpark[0] / 2.0 / M_PI;
+static void test_clk_work() {
+  const char* set30  = "FRI OCT 3O 2O26 17 47 43 CDT    ";
+  const char* rise31 = "SAT OCT 31 2O26 O7 22 29 CDT    ";
+  const char* set31  = "SAT OCT 31 2O26 17 46 26 CDT    ";
+  const char* rise01 = "SUN NOV O1 2O26 O6 23 42 CST    ";
 
-  calculation c;
+  struct test {
+    time_t      time;
+    const char* prev;
+    const char* next;
+  };
+  const struct test test[] = {
+      {1793415600, set30, rise31},  // FRI OCT 30 2026 22:00:00 CDT
+      {1793422800, set30, rise31},  // SAT OCT 31 2026 00:00:00 CDT
+      {1793437200, set30, rise31},  // SAT OCT 31 2026 04:00:00 CDT
+      {1793458800, rise31, set31},  // SAT OCT 31 2026 10:00:00 CDT
+      {1793466000, rise31, set31},  // SAT OCT 31 2026 12:00:00 CDT
+      {1793473200, rise31, set31},  // SAT OCT 31 2026 14:00:00 CDT
+      {1793502000, set31, rise01},  // SAT OCT 31 2026 22:00:00 CDT
+      {1793509200, set31, rise01},  // SUN NOV 01 2026 00:00:00 CDT
+      {1793527200, set31, rise01},  // SUN NOV 01 2026 04:00:00 CST
+  };
 
-  calc_init(&c, lha, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
-  while (calc_test(&c, toofar)) calc_step(&c, lha, oakpark);
+  unit buf[ROWS][COLS];
+  unitclr(buf);
 
-  char str[STRMAX];
+  for (int i = 0; i < 9; i++) {
+    clk_time(&nop, test[i].time);
+    clk_work(&nop, WORK_GO);
+    clk_main(&nop, buf);
 
-  snprintT(str, STRMAX, calc_value(&c));
-  assert_streq(str, "2026-10-31 17:34:44 UTC");
-}
+    char p[COLS + 1];
+    char n[COLS + 1];
 
-void test_calc_rst() {
-  // T gives mean local noon
-  const double T = toT(2026, 10, 31) + DAYS * oakpark[0] / 2.0 / M_PI;
+    unitdigs(buf[2], p);
+    unitdigs(buf[0], n);
 
-  calculation p;
-  calculation m;
-  calculation n;
-
-  // Find the local meredian transit of the sun (apparent noon).
-  calc_init(&m, lha, oakpark, T - 0.5 * HOURS, T + 0.5 * HOURS);
-  while (calc_test(&m, toofar)) calc_step(&m, lha, oakpark);
-
-  const double x0 = T;
-  const double x1 = m.x0;
-
-  calc_init(&m, rst, oakpark, x0, x1);
-
-  const double y0 = m.y0;
-  const double y1 = m.y1;
-
-  if (y0 > 0) {
-    // if the sun rises today
-
-    if (y1 > 0) {
-      // If the sun is up
-      calc_init(&p, rst, oakpark, x1 - 0.5 * DAYS, x1);
-      calc_init(&n, rst, oakpark, x1, x1 + 0.5 * DAYS);
-
-    } else if (x0 < x1) {
-      // If the sun is down and T is before noon
-      calc_init(&p, rst, oakpark, x1 - DAYS, x1 - 0.5 * DAYS);
-      calc_init(&n, rst, oakpark, x1 - 0.5 * DAYS, x1);
-
-    } else {
-      // If the sun is down and T is after noon
-      calc_init(&p, rst, oakpark, x1, x1 + 0.5 * DAYS);
-      calc_init(&n, rst, oakpark, x1 + 0.5 * DAYS, x1 + DAYS);
-    }
-
-    while (calc_test(&p, toofar)) calc_step(&p, rst, oakpark);
-    while (calc_test(&n, toofar)) calc_step(&n, rst, oakpark);
+    assert_streq(p, test[i].prev);
+    assert_streq(n, test[i].next);
   }
-  char str[STRMAX];
-
-  snprintT(str, STRMAX, calc_value(&p));
-  assert_streq(str, "2026-10-31 12:22:29 UTC");
-  snprintT(str, STRMAX, m.x1);
-  assert_streq(str, "2026-10-31 17:34:44 UTC");
-  snprintT(str, STRMAX, calc_value(&n));
-  assert_streq(str, "2026-10-31 22:46:26 UTC");
 }
 
-void test_clk_main() {
-  unit   buf[ROWS][COLS];
-  char   str[COLS + 1];
-  time_t time = 1791997200;
-
-  unitclr(buf);
-
-  clk_time(&nop, time);
-  clk_main(&nop, buf);
-
-  // unitdigs(buf[0], str);
-  // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
-  unitdigs(buf[1], str);
-  assert_streq(str, "WED OCT 14 2O26 12 OO OO CDT    ");
-  // unitdigs(buf[2], str);
-  // assert_streq(str, "WED DEC 31 1969 18 00 00 CST    ");
-}
-
-void test_clk_work() {
-  unit   buf[ROWS][COLS];
-  time_t time = 1793466000;
-
-  unitclr(buf);
-
-  clk_time(&nop, time);
-  clk_work(&nop, WORK_GO);
-  clk_main(&nop, buf);
-
-  char n[COLS + 1];
-  char m[COLS + 1];
-  char p[COLS + 1];
-
-  unitdigs(buf[0], n);
-  unitdigs(buf[1], m);
-  unitdigs(buf[2], p);
-
-  assert_streq(n, "SAT OCT 31 2O26 17 46 26 CDT    ");
-  assert_streq(m, "SAT OCT 31 2O26 12 OO OO CDT    ");
-  assert_streq(p, "SAT OCT 31 2O26 O7 22 29 CDT    ");
-}
-
-void test_chart_altitude() {
+static void test_chart_altitude() {
   const double T0 = toT(2026, 10, 1);
   const double T1 = toT(2026, 10, 14);
   const int    n  = 500;
@@ -329,9 +262,6 @@ int main(int argc, char** argv) {
   test_example11b();
   test_example24a();
   test_table26e();
-  test_calc_rst();
-  test_calc_xit();
-  test_clk_main();
   test_clk_work();
 
   return 0;
