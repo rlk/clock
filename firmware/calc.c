@@ -31,3 +31,7 @@ void calc_step(calculation* c, function f, const double* k) {
     c->y0 = ym;
   }
 }
+
+double calc_value(calculation *c) {
+  return (c->x0 + c->x1) / 2.0;
+}

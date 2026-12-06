@@ -42,15 +42,16 @@ time_t totime(double T) {
   return (time_t) ((T * 86400.0 * 365250.0) + J2000);
 }
 
-// Returns true if two Julian millenia differ by more than 1 second.
+// Returns true if two Julian millenia differ by more than the limit.
 bool toofar(double A, double B) {
-  return fabs((B - A) * 86400.0 * 365250.0) > 1.0;
+  return fabs((B - A) * 86400.0 * 365250.0) > 0.25;
+  // return fabs((B - A) * 86400.0 * 365250.0) > 1.0;
 }
 
 // Returns true if two Julian millenia differ by less than 1 second.
-bool onesec(double A, double B) {
-  return fabs((B - A) * 86400.0 * 365250.0) < 1.0;
-}
+// bool onesec(double A, double B) {
+//   return fabs((B - A) * 86400.0 * 365250.0) < 1.0;
+// }
 
 //------------------------------------------------------------------------------
 
@@ -167,9 +168,9 @@ static calculation prev_aps;  // Previous perihelion or aphelion
 
 // Provides noon_xit.
 static void calc_noon_xit(double T) {
-  const double a = T * 365250.0;
   const double d = location[0] / 2.0 / M_PI;
-  const double b = round(a - d) + d;
+  const double a = T * 365250.0;
+  const double b = round(a + d);
   const double U = b / 365250.0;
 
   calc_init(&noon_xit, lha, location, U - 0.5 * HOURS, U + 0.5 * HOURS);

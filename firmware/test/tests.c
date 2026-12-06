@@ -113,77 +113,80 @@ void test_example24a() {
 // Meeus, Table 26.E (p.170)
 void test_table26e() {
   const char* want[10][4] = {
-      {"1991-03-21 03:02:55",   // off by 1 second!?
-       "1991-06-21 21:19:46",   //
-       "1991-09-23 12:49:04",   //
-       "1991-12-22 08:54:38"},  //
-      {"1992-03-20 08:49:02",   //
-       "1992-06-21 03:15:08",   //
-       "1992-09-22 18:43:46",   //
-       "1992-12-21 14:44:14"},  //
-      {"1993-03-20 14:41:38",   //
-       "1993-06-21 09:00:44",   //
-       "1993-09-23 00:23:29",   //
-       "1993-12-21 20:26:49"},  //
-      {"1994-03-20 20:29:01",   //
-       "1994-06-21 14:48:33",   //
-       "1994-09-23 06:20:14",   //
-       "1994-12-22 02:23:44"},  //
-      {"1995-03-21 02:15:27",   //
-       "1995-06-21 20:35:24",   //
-       "1995-09-23 12:14:01",   //
-       "1995-12-22 08:17:50"},  //
-      {"1996-03-20 08:04:07",   //
-       "1996-06-21 02:24:46",   //
-       "1996-09-22 18:01:08",   //
-       "1996-12-21 14:06:56"},  //
-      {"1997-03-20 13:55:42",   //
-       "1997-06-21 08:20:59",   //
-       "1997-09-22 23:56:49",   //
-       "1997-12-21 20:08:05"},  //
-      {"1998-03-20 19:55:35",   //
-       "1998-06-21 14:03:38",   //
-       "1998-09-23 05:38:15",   //
-       "1998-12-22 01:57:31"},  //
-      {"1999-03-21 01:46:53",   //
-       "1999-06-21 19:50:11",   //
-       "1999-09-23 11:32:34",   //
-       "1999-12-22 07:44:52"},  //
-      {"2000-03-20 07:36:19",   //
-       "2000-06-21 01:48:46",   //
-       "2000-09-22 17:28:40",   //
-       "2000-12-21 13:38:30"},  //
+      {"1991-03-21 03:02:55 UTC",   // off by 1 second!?
+       "1991-06-21 21:19:46 UTC",   //
+       "1991-09-23 12:49:04 UTC",   //
+       "1991-12-22 08:54:38 UTC"},  //
+      {"1992-03-20 08:49:02 UTC",   //
+       "1992-06-21 03:15:08 UTC",   //
+       "1992-09-22 18:43:46 UTC",   //
+       "1992-12-21 14:44:14 UTC"},  //
+      {"1993-03-20 14:41:38 UTC",   //
+       "1993-06-21 09:00:44 UTC",   //
+       "1993-09-23 00:23:29 UTC",   //
+       "1993-12-21 20:26:49 UTC"},  //
+      {"1994-03-20 20:29:01 UTC",   //
+       "1994-06-21 14:48:33 UTC",   //
+       "1994-09-23 06:20:14 UTC",   //
+       "1994-12-22 02:23:44 UTC"},  //
+      {"1995-03-21 02:15:27 UTC",   //
+       "1995-06-21 20:35:24 UTC",   //
+       "1995-09-23 12:14:01 UTC",   //
+       "1995-12-22 08:17:50 UTC"},  //
+      {"1996-03-20 08:04:07 UTC",   //
+       "1996-06-21 02:24:46 UTC",   //
+       "1996-09-22 18:01:08 UTC",   //
+       "1996-12-21 14:06:56 UTC"},  //
+      {"1997-03-20 13:55:42 UTC",   //
+       "1997-06-21 08:20:59 UTC",   //
+       "1997-09-22 23:56:49 UTC",   //
+       "1997-12-21 20:08:05 UTC"},  //
+      {"1998-03-20 19:55:35 UTC",   //
+       "1998-06-21 14:03:38 UTC",   //
+       "1998-09-23 05:38:15 UTC",   //
+       "1998-12-22 01:57:31 UTC"},  //
+      {"1999-03-21 01:46:53 UTC",   //
+       "1999-06-21 19:50:11 UTC",   //
+       "1999-09-23 11:32:34 UTC",   //
+       "1999-12-22 07:44:52 UTC"},  //
+      {"2000-03-20 07:36:19 UTC",   //
+       "2000-06-21 01:48:46 UTC",   //
+       "2000-09-22 17:28:40 UTC",   //
+       "2000-12-21 13:38:30 UTC"},  //
   };
 
   for (int year = 1991; year <= 2000; year++) {
-    const double T = toT(year, 8, 1);
+    const double m0 = toT(year, 3, 20);
+    const double j0 = toT(year, 6, 21);
+    const double s0 = toT(year, 9, 22);
+    const double d0 = toT(year, 12, 21);
 
     calculation m;
     calculation j;
     calculation s;
     calculation d;
 
-    calc_init(&m, mar, oakpark, T, T + EQS_D);
+    calc_init(&m, mar, oakpark, m0 - 2 * DAYS, m0 + 2 * DAYS);
     while (calc_test(&m, toofar)) calc_step(&m, mar, oakpark);
 
-    calc_init(&j, jun, oakpark, T, T + EQS_D);
+    calc_init(&j, jun, oakpark, j0 - 2 * DAYS, j0 + 2 * DAYS);
     while (calc_test(&j, toofar)) calc_step(&j, jun, oakpark);
 
-    calc_init(&s, sep, oakpark, T, T + EQS_D);
+    calc_init(&s, sep, oakpark, s0 - 2 * DAYS, s0 + 2 * DAYS);
     while (calc_test(&s, toofar)) calc_step(&s, sep, oakpark);
 
-    calc_init(&d, dec, oakpark, T, T + EQS_D);
+    calc_init(&d, dec, oakpark, d0 - 2 * DAYS, d0 + 2 * DAYS);
     while (calc_test(&d, toofar)) calc_step(&d, dec, oakpark);
 
     char str[STRMAX];
 
-    snprintT(str, STRMAX, m.x0);
+    snprintT(str, STRMAX, calc_value(&m));
     assert_streq(str, want[year - 1991][0]);
-    snprintT(str, STRMAX, j.x0);
+    snprintT(str, STRMAX, calc_value(&j));
     assert_streq(str, want[year - 1991][1]);
-    snprintT(str, STRMAX, s.x0);
+    snprintT(str, STRMAX, calc_value(&s));
     assert_streq(str, want[year - 1991][2]);
-    snprintT(str, STRMAX, d.x0);
+    snprintT(str, STRMAX, calc_value(&d));
     assert_streq(str, want[year - 1991][3]);
   }
 }
@@ -198,8 +201,8 @@ void test_calc_xit() {
 
   char str[STRMAX];
 
-  snprintT(str, STRMAX, c.x0);
-  assert_streq(str, "2026-10-31 17:34:45");
+  snprintT(str, STRMAX, calc_value(&c));
+  assert_streq(str, "2026-10-31 17:34:44 UTC");
 }
 
 void test_calc_rst() {
@@ -246,12 +249,12 @@ void test_calc_rst() {
   }
   char str[STRMAX];
 
-  snprintT(str, STRMAX, p.x0);
-  assert_streq(str, "2026-10-31 12:22:29");
-  snprintT(str, STRMAX, m.x0);
-  assert_streq(str, "2026-10-31 17:34:45");
-  snprintT(str, STRMAX, n.x0);
-  assert_streq(str, "2026-10-31 22:46:26");
+  snprintT(str, STRMAX, calc_value(&p));
+  assert_streq(str, "2026-10-31 12:22:29 UTC");
+  snprintT(str, STRMAX, m.x1);
+  assert_streq(str, "2026-10-31 17:34:44 UTC");
+  snprintT(str, STRMAX, calc_value(&n));
+  assert_streq(str, "2026-10-31 22:46:26 UTC");
 }
 
 void test_clk_main() {
@@ -290,7 +293,7 @@ void test_clk_work() {
   unitdigs(buf[1], m);
   unitdigs(buf[2], p);
 
-  assert_streq(n, "SAT OCT 31 2O26 17 46 2S CDT    ");
+  assert_streq(n, "SAT OCT 31 2O26 17 46 26 CDT    ");
   assert_streq(m, "SAT OCT 31 2O26 12 OO OO CDT    ");
   assert_streq(p, "SAT OCT 31 2O26 O7 22 29 CDT    ");
 }

@@ -17,5 +17,6 @@ void calc_copy(calculation*, calculation*);
 void calc_init(calculation*, function, const double*, double, double);
 bool calc_test(calculation*, predicate);
 void calc_step(calculation*, function, const double*);
+double calc_value(calculation*);
 
 #endif
