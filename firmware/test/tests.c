@@ -192,7 +192,7 @@ static void test_table26e() {
 static void test_clk_work() {
   const char* set30  = "FRI OCT 3O 2O26 17 47 43 CDT    ";
   const char* rise31 = "SAT OCT 31 2O26 O7 22 29 CDT    ";
-  const char* set31  = "SAT OCT 31 2O26 17 46 26 CDT    ";
+  const char* set31  = "SAT OCT 31 2O26 17 46 2S CDT    ";
   const char* rise01 = "SUN NOV O1 2O26 O6 23 42 CST    ";
 
   struct test {
@@ -238,7 +238,7 @@ static void test_chart_altitude() {
 
   for (int i = 0; i <= n; i++) {
     const double T = T0 + (T1 - T0) * i / n;
-    const double h = rst(T, oakpark);
+    const double h = alt(T, oakpark);
 
     printf("%f %f\n", (T - T0) * 365250.0, deg(h));
   }

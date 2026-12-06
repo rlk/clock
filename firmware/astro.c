@@ -227,15 +227,15 @@ double dec(double T, const double* unused) {
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
-// Returns 0 when T is a local sunrise or sunset.
-double rst(double T, const double* location) {
+// Apparent altitude returns 0 when T is a local sunrise or sunset.
+double alt(double T, const double* location) {
   solution S;
   sunall(&S, T, 1e-7, location[0], location[1]);
   return S.h - SUN_STD_ALT;
 }
 
 // Local hour angle returns 0 when T is solar noon.
-double lha(double T, const double* location) {
+double ang(double T, const double* location) {
   solution S;
   sunall(&S, T, 1e-7, location[0], location[1]);
   return S.H;

@@ -10,13 +10,15 @@
 #include <time.h>
 #include <unit.h>
 
-static int count = 0;  // Display redraw count
+//------------------------------------------------------------------------------
 
-static bool   m_dirty    = false;
-static time_t m_current  = 0;
-static time_t m_noon_xit = 0;
-static time_t m_next_rst = 0;
-static time_t m_prev_rst = 0;
+// These values are shared between the MAIN and WORK threads.
+
+static bool   m_dirty        = false;
+static time_t m_current      = 0;
+static time_t m_transit      = 0;
+static time_t m_next_horizon = 0;
+static time_t m_prev_horizon = 0;
 
 static double location[] = {
     rad(+87.7845),
@@ -47,11 +49,6 @@ bool toofar(double A, double B) {
   return fabs((B - A) * 86400.0 * 365250.0) > 0.25;
   // return fabs((B - A) * 86400.0 * 365250.0) > 1.0;
 }
-
-// Returns true if two Julian millenia differ by less than 1 second.
-// bool onesec(double A, double B) {
-//   return fabs((B - A) * 86400.0 * 365250.0) < 1.0;
-// }
 
 //------------------------------------------------------------------------------
 
@@ -86,21 +83,6 @@ static time_t add_mday(time_t t, int d) {
 }
 
 //------------------------------------------------------------------------------
-/*
-static void rst_update(mutex* m, double T) {
-  const double o = 12.0 / 365250.0 / 24.0;
-
-  calculation c;
-
-  if (calcinit(&c, m, rst, location, T, T + RST_D) < 0) {
-    calccopy(&prev_rst, m, &c);
-    calcinit(&next_rst, m, rst, location, T + o, T + o + RST_D);
-  } else {
-    calccopy(&next_rst, m, &c);
-    calcinit(&prev_rst, m, rst, location, T - o, T - o + RST_D);
-  }
-}
-*/
 
 static void set_current(mutex* m, time_t t) {
   m->enter();
@@ -120,124 +102,100 @@ static void set_dirty(mutex* m) {
   m_dirty = true;
   m->leave();
 }
-/*
-static bool check(mutex* m) {
-  m->enter();
-  bool   d = dirty;
-  time_t t = value;
-  dirty    = false;
-  m->leave();
 
-  if (d) {
-    const double T = fromtime(t);
-    rst_update(m, T);
-    return true;
-  }
-  return false;
-}
-
-static bool step(mutex* m) {
-  static int i = 0;
-
-  for (int c = 0; c < 2; c++) {
-    i = (i + 1) % 2;
-
-    if (i == 0 && calctest(&prev_rst, m, toofar)) {
-      calcstep(&prev_rst, m, rst, location);
-      return true;
-    }
-    if (i == 1 && calctest(&next_rst, m, toofar)) {
-      calcstep(&next_rst, m, rst, location);
-      return true;
-    }
-  }
-  return false;
-}
-*/
 //------------------------------------------------------------------------------
 
-static calculation curr_rst;  // Current solar altitude
-static calculation noon_xit;  // Nearest meridian transit
-static calculation noon_alt;  // Altitude at nearest meridian transit
-static calculation next_rst;  // Next sunrise or sunset
-static calculation prev_rst;  // Previous sunrise or sunset
-static calculation next_eqs;  // Next equinox or solstice
-static calculation prev_eqs;  // Previous equinox or solstice
-static calculation next_aps;  // Next perihelion or aphelion
-static calculation prev_aps;  // Previous perihelion or aphelion
+// These values are local to the WORK thread.
 
-// Provides noon_xit.
-static void calc_noon_xit(double T) {
+static double current_alt;  // Current solar altitude
+static double transit_alt;  // Nearest meridian transit altitude
+static double transit_T;    // Nearest meridian transity time
+
+static calculation transit;       // Nearest meridian transit
+static calculation next_horizon;  // Next sunrise or sunset
+static calculation prev_horizon;  // Previous sunrise or sunset
+static calculation next_colure;   // Next equinox or solstice
+static calculation prev_colure;   // Previous equinox or solstice
+static calculation next_apsis;    // Next perihelion or aphelion
+static calculation prev_apsis;    // Previous perihelion or aphelion
+
+static const char* next_horizon_str;  // Next sunrise or sunset string
+static const char* prev_horizon_str;  // Previous sunrise or sunset string
+static const char* next_colure_str;   // Next equinox or solstice string
+static const char* prev_colure_str;   // Previous equinox or solstice string
+static const char* next_apsis_str;    // Next perihelion or aphelion string
+static const char* prev_apsis_str;    // Previous perihelion or aphelion string
+
+static int count = 0;  // Display redraw count
+
+//------------------------------------------------------------------------------
+
+// Provides current_alt.
+static void calc_current(double T) {
+  current_alt = alt(T, location);
+}
+
+// Provides transit, transit_T, and transit_alt.
+static void calc_transit(double T) {
   const double d = location[0] / 2.0 / M_PI;
-  const double a = T * 365250.0;
-  const double b = round(a - d);
-  const double U = b / 365250.0;
 
-  calc_init(&noon_xit, lha, location, U - 0.5 * HOURS, U + 0.5 * HOURS);
-  while (calc_test(&noon_xit, toofar)) calc_step(&noon_xit, lha, location);
+  const double J = T * 365250.0;
+  const double M = round(J - d);
+  const double U = M / 365250.0;
+
+  calc_init(&transit, ang, location, U - 0.5 * HOURS, U + 0.5 * HOURS);
+  while (calc_test(&transit, toofar)) calc_step(&transit, ang, location);
+
+  transit_T   = calc_value(&transit);
+  transit_alt = alt(transit_T, location);
 }
 
-// Provides curr_rst.
-static void calc_curr_rst(double T) {
-  calc_init(&curr_rst, rst, location, T, T);
-}
-
-// Provides noon_alt.
-// Requires noon_xit.
-static void calc_noon_alt() {
-  calc_init(&noon_alt, rst, location, noon_xit.x0, noon_xit.x0);
-}
-
-// Provides next_rst and prev_rst.
-// Requires noon_alt and curr_rst.
-static void calc_rst() {
-  const double T0 = noon_alt.x0;  // median transit time
-  const double h0 = noon_alt.y0;  // median transit solar altitude
-  const double T1 = curr_rst.x0;  // current time
-  const double h1 = curr_rst.y0;  // current solar altitude
-
+// Provides next_horizon and prev_horizon.
+static void calc_horizon(double T) {
   // if the sun rises today
-  if (h0 > 0) {
+  if (transit_alt > 0) {
+    const double T0 = transit_T;
+
     // If the sun is up
-    if (h1 > 0) {
-      calc_init(&prev_rst, rst, location, T0 - 0.5 * DAYS, T0);
-      calc_init(&next_rst, rst, location, T0, T0 + 0.5 * DAYS);
+    if (current_alt > 0) {
+      calc_init(&prev_horizon, alt, location, T0 - 0.5 * DAYS, T0 - 0.0 * DAYS);
+      calc_init(&next_horizon, alt, location, T0 - 0.0 * DAYS, T0 + 0.5 * DAYS);
     }
 
     // else if the sun is down and it's before noon
-    else if (T1 < T0) {
-      calc_init(&prev_rst, rst, location, T0 - DAYS, T0 - 0.5 * DAYS);
-      calc_init(&next_rst, rst, location, T0 - 0.5 * DAYS, T0);
+    else if (T < T0) {
+      calc_init(&prev_horizon, alt, location, T0 - 1.0 * DAYS, T0 - 0.5 * DAYS);
+      calc_init(&next_horizon, alt, location, T0 - 0.5 * DAYS, T0 + 0.0 * DAYS);
     }
 
     // else if the sun is down and it's after noon
     else {
-      calc_init(&prev_rst, rst, location, T0, T0 + 0.5 * DAYS);
-      calc_init(&next_rst, rst, location, T0 + 0.5 * DAYS, T0 + DAYS);
+      calc_init(&prev_horizon, alt, location, T0 - 0.0 * DAYS, T0 + 0.5 * DAYS);
+      calc_init(&next_horizon, alt, location, T0 + 0.5 * DAYS, T0 + 1.0 * DAYS);
     }
 
-    while (calc_test(&prev_rst, toofar)) calc_step(&prev_rst, rst, location);
-    while (calc_test(&next_rst, toofar)) calc_step(&next_rst, rst, location);
+    while (calc_test(&prev_horizon, toofar))
+      calc_step(&prev_horizon, alt, location);
+    while (calc_test(&next_horizon, toofar))
+      calc_step(&next_horizon, alt, location);
 
   } else {
-    memset(&next_rst, 0, sizeof(calculation));
-    memset(&prev_rst, 0, sizeof(calculation));
+    memset(&next_horizon, 0, sizeof(calculation));
+    memset(&prev_horizon, 0, sizeof(calculation));
   }
 }
 
 void go(mutex* m) {
   const double T = fromtime(get_current(m));
 
-  calc_noon_xit(T);
-  calc_noon_alt();
-  calc_curr_rst(T);
-
-  calc_rst();
+  calc_current(T);
+  calc_transit(T);
+  calc_horizon(T);
 
   m->enter();
-  m_noon_xit = totime(noon_xit.x0);
-  m_next_rst = totime(next_rst.x0);
-  m_prev_rst = totime(prev_rst.x0);
+  m_transit      = totime(transit.x0);
+  m_next_horizon = totime(next_horizon.x0);
+  m_prev_horizon = totime(prev_horizon.x0);
   m->leave();
 }
 
@@ -277,14 +235,14 @@ void clk_main(mutex* m, unit buf[ROWS][COLS]) {
     }
 
     m->enter();
-    const time_t next_rst = m_next_rst;
-    const time_t current  = m_current;
-    const time_t prev_rst = m_prev_rst;
+    const time_t next_horizon = m_next_horizon;
+    const time_t current      = m_current;
+    const time_t prev_horizon = m_prev_horizon;
     m->leave();
 
-    unittime(buf[0], next_rst);
+    unittime(buf[0], next_horizon);
     unittime(buf[1], current);
-    unittime(buf[2], prev_rst);
+    unittime(buf[2], prev_horizon);
 
     buf[ROWS - 1][COLS - 1].dot = count % 2;
   }

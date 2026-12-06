@@ -42,7 +42,7 @@ double mar(double T, const double* unused);
 double jun(double T, const double* unused);
 double sep(double T, const double* unused);
 double dec(double T, const double* unused);
-double rst(double T, const double* location);
-double lha(double T, const double* location);
+double alt(double T, const double* location);
+double ang(double T, const double* location);
 
 #endif
