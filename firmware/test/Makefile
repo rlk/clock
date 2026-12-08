@@ -1,5 +1,5 @@
 
-SRC= ../astro.c ../calc.c ../const.c ../print.c ../work.c ../unit.c tests.c
+SRC= ../astro.c ../calc.c ../const.c ../print.c ../work.c ../set.c ../unit.c tests.c
 INC= ..
 
 .PHONY: plot diff

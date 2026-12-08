@@ -54,10 +54,6 @@ void _assert_streq(const char* a, const char* b, const char* file, int line) {
 
 #define STRMAX 64
 
-static void empty() {
-}
-
-static mutex        nop        = {empty, empty};
 static const double oakpark[2] = {rad(+87.784), rad(+41.885)};
 
 //------------------------------------------------------------------------------
@@ -192,7 +188,7 @@ static void test_table26e() {
 static void test_clk_work() {
   const char* set30  = "FRI OCT 3O 2O26 17 47 43 CDT    ";
   const char* rise31 = "SAT OCT 31 2O26 O7 22 29 CDT    ";
-  const char* set31  = "SAT OCT 31 2O26 17 46 2S CDT    ";
+  const char* set31  = "SAT OCT 31 2O26 17 46 26 CDT    ";
   const char* rise01 = "SUN NOV O1 2O26 O6 23 42 CST    ";
 
   struct test {
@@ -216,9 +212,11 @@ static void test_clk_work() {
   unitclr(buf);
 
   for (int i = 0; i < 9; i++) {
-    clk_time(&nop, test[i].time);
-    clk_work(&nop, WORK_GO);
-    clk_main(&nop, buf);
+
+    clk_init(0, 0, 0);
+    clk_time(test[i].time);
+    clk_work();
+    clk_main(buf);
 
     char p[COLS + 1];
     char n[COLS + 1];

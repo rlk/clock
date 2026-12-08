@@ -12,9 +12,21 @@
 
 //------------------------------------------------------------------------------
 
+static void nothing() {
+}
+
+static bool never() {
+  return false;
+}
+
+static void (*enter)() = nothing;
+static void (*leave)() = nothing;
+static bool (*yield)() = never;
+
+//------------------------------------------------------------------------------
+
 // These values are shared between the MAIN and WORK threads.
 
-static bool   m_dirty        = false;
 static time_t m_current      = 0;
 static time_t m_transit      = 0;
 static time_t m_next_horizon = 0;
@@ -52,91 +64,72 @@ bool toofar(double A, double B) {
 
 //------------------------------------------------------------------------------
 
-// Get a time value's day-of-the-month.
-static int get_mday(time_t t) {
-  struct tm tm;
-
-  localtime_r(&t, &tm);
-
-  return tm.tm_mday;
-}
-
-// Set a time value's day-of-the-month.
-static time_t set_mday(time_t t, int mday) {
-  struct tm      tm;
-  struct timeval tv;
-
-  localtime_r(&t, &tm);
-
-  tm.tm_mday = mday;
-  tv.tv_sec  = mktime(&tm);
-  tv.tv_usec = 0;
-
-  settimeofday(&tv, NULL);
-
-  return tv.tv_sec;
-}
-
-// Add to a time value's day-of-the-month.
-static time_t add_mday(time_t t, int d) {
-  return set_mday(t, get_mday(t) + d);
-}
-
-//------------------------------------------------------------------------------
-
-static void set_current(mutex* m, time_t t) {
-  m->enter();
+static void set_current(time_t t) {
+  enter();
   m_current = t;
-  m->leave();
+  leave();
 }
 
-static time_t get_current(mutex* m) {
-  m->enter();
-  time_t t = m_current;
-  m->leave();
+static time_t get_current() {
+  time_t t;
+  enter();
+  t = m_current;
+  leave();
   return t;
-}
-
-static void set_dirty(mutex* m) {
-  m->enter();
-  m_dirty = true;
-  m->leave();
 }
 
 //------------------------------------------------------------------------------
 
 // These values are local to the WORK thread.
 
-static double current_alt;  // Current solar altitude
-static double transit_alt;  // Nearest meridian transit altitude
-static double transit_T;    // Nearest meridian transity time
+static double current_h;  // Current solar altitude
+static double transit_h;  // Nearest solar noon altitude
+static double transit_T;  // Nearest solar noon time
 
-static calculation transit;       // Nearest meridian transit
-static calculation next_horizon;  // Next sunrise or sunset
-static calculation prev_horizon;  // Previous sunrise or sunset
-static calculation next_colure;   // Next equinox or solstice
-static calculation prev_colure;   // Previous equinox or solstice
-static calculation next_apsis;    // Next perihelion or aphelion
-static calculation prev_apsis;    // Previous perihelion or aphelion
+static double next_transit_T;  // Next solar noon or midnight
+static double prev_transit_T;  // Previous solar noon or midnight
+static double next_horizon_T;  // Next sunrise or sunset
+static double prev_horizon_T;  // Previous sunrise or sunset
+static double next_season_T;   // Next equinox or solstice
+static double prev_season_T;   // Previous equinox or solstice
+
+static calculation transit;       // Nearest solar noon calculation
+static calculation next_horizon;  // Next sunrise or sunset calculation
+static calculation prev_horizon;  // Previous sunrise or sunset calculation
+static calculation next_season;   // Next equinox or solstice calculation
+static calculation prev_season;   // Previous equinox or solstice calculation
 
 static const char* next_horizon_str;  // Next sunrise or sunset string
 static const char* prev_horizon_str;  // Previous sunrise or sunset string
-static const char* next_colure_str;   // Next equinox or solstice string
-static const char* prev_colure_str;   // Previous equinox or solstice string
-static const char* next_apsis_str;    // Next perihelion or aphelion string
-static const char* prev_apsis_str;    // Previous perihelion or aphelion string
+static const char* next_season_str;   // Next equinox or solstice string
+static const char* prev_season_str;   // Previous equinox or solstice string
+
+static double last_T = 0;  // Time of last complete update
 
 static int count = 0;  // Display redraw count
 
 //------------------------------------------------------------------------------
 
-// Provides current_alt.
-static void calc_current(double T) {
-  current_alt = alt(T, location);
+static bool check() {
+  const double t_transit      = totime(calc_value(&transit));
+  const double t_next_horizon = totime(calc_value(&next_horizon));
+  const double t_prev_horizon = totime(calc_value(&prev_horizon));
+
+  enter();
+  m_transit      = t_transit;
+  m_next_horizon = t_next_horizon;
+  m_prev_horizon = t_prev_horizon;
+  leave();
+
+  return yield();
 }
 
-// Provides transit, transit_T, and transit_alt.
-static void calc_transit(double T) {
+static bool calc_current(double T) {
+  current_h = alt(T, location);
+  return false;
+}
+
+static bool calc_transit(double T) {
   const double d = location[0] / 2.0 / M_PI;
 
   const double J = T * 365250.0;
@@ -144,77 +137,116 @@ static void calc_transit(double T) {
   const double U = M / 365250.0;
 
   calc_init(&transit, ang, location, U - 0.5 * HOURS, U + 0.5 * HOURS);
-  while (calc_test(&transit, toofar)) calc_step(&transit, ang, location);
+  if (check()) return true;
 
-  transit_T   = calc_value(&transit);
-  transit_alt = alt(transit_T, location);
+  while (calc_test(&transit, toofar)) {
+    calc_step(&transit, ang, location);
+    if (check()) return true;
+  }
+
+  transit_T = calc_value(&transit);
+  transit_h = alt(transit_T, location);  // TODO: optimize
+
+  if (T < transit_T) {
+    prev_transit_T = transit_T - 0.5 * DAYS;
+    next_transit_T = transit_T;
+  } else {
+    prev_transit_T = transit_T;
+    next_transit_T = transit_T + 0.5 * DAYS;
+  }
+  return false;
 }
 
-// Provides next_horizon and prev_horizon.
-static void calc_horizon(double T) {
+static bool calc_horizon(double T) {
   // if the sun rises today
-  if (transit_alt > 0) {
+  if (transit_h > 0) {
     const double T0 = transit_T;
 
     // If the sun is up
-    if (current_alt > 0) {
+    if (current_h > 0) {
       calc_init(&prev_horizon, alt, location, T0 - 0.5 * DAYS, T0 - 0.0 * DAYS);
+      if (check()) return true;
       calc_init(&next_horizon, alt, location, T0 - 0.0 * DAYS, T0 + 0.5 * DAYS);
+      if (check()) return true;
     }
 
     // else if the sun is down and it's before noon
     else if (T < T0) {
       calc_init(&prev_horizon, alt, location, T0 - 1.0 * DAYS, T0 - 0.5 * DAYS);
+      if (check()) return true;
       calc_init(&next_horizon, alt, location, T0 - 0.5 * DAYS, T0 + 0.0 * DAYS);
+      if (check()) return true;
     }
 
     // else if the sun is down and it's after noon
     else {
       calc_init(&prev_horizon, alt, location, T0 - 0.0 * DAYS, T0 + 0.5 * DAYS);
+      if (check()) return true;
       calc_init(&next_horizon, alt, location, T0 + 0.5 * DAYS, T0 + 1.0 * DAYS);
+      if (check()) return true;
     }
 
-    while (calc_test(&prev_horizon, toofar))
+    while (calc_test(&prev_horizon, toofar)) {
       calc_step(&prev_horizon, alt, location);
-    while (calc_test(&next_horizon, toofar))
+      if (check()) return true;
+    }
+    while (calc_test(&next_horizon, toofar)) {
       calc_step(&next_horizon, alt, location);
+      if (check()) return true;
+    }
 
   } else {
     memset(&next_horizon, 0, sizeof(calculation));
     memset(&prev_horizon, 0, sizeof(calculation));
   }
+
+  prev_horizon_T = calc_value(&prev_horizon);
+  next_horizon_T = calc_value(&next_horizon);
+
+  return false;
 }
 
-void go(mutex* m) {
-  const double T = fromtime(get_current(m));
+bool go() {
+  const double T = fromtime(get_current());
 
-  calc_current(T);
-  calc_transit(T);
-  calc_horizon(T);
+  if (last_T != T) {
+    if (T < prev_transit_T || next_transit_T <= T) {
+      if (calc_current(T)) return true;
+      if (calc_transit(T)) return true;
+    }
+    if (T < prev_horizon_T || next_horizon_T <= T) {
+      if (calc_horizon(T)) return true;
+    }
+    last_T = T;
+  }
 
-  m->enter();
-  m_transit      = totime(transit.x0);
-  m_next_horizon = totime(next_horizon.x0);
-  m_prev_horizon = totime(prev_horizon.x0);
-  m->leave();
+  return false;
 }
-
-/* while some state is not met */
-/*     keep looping */
-/*     don't assume we're doing a task start-to-finish */
-/*     and don't assume the inputs are constant through the run */
 
 //------------------------------------------------------------------------------
 
-void clk_time(mutex* m, time_t t) {
-  set_current(m, t);
+void clk_init(void (*e)(), void (*l)(), bool (*y)()) {
+  enter          = e ? e : nothing;
+  leave          = l ? l : nothing;
+  yield          = y ? y : never;
+  last_T         = 0;
+  next_transit_T = 0;
+  prev_transit_T = 0;
+  next_horizon_T = 0;
+  prev_horizon_T = 0;
+  next_season_T  = 0;
+  prev_season_T  = 0;
 }
 
-void clk_work(mutex* m, uint32_t unused) {
-  go(m);
+void clk_time(time_t t) {
+  set_current(t);
 }
 
-void clk_main(mutex* m, unit buf[ROWS][COLS]) {
+void clk_work() {
+  go();
+}
+
+void clk_main(unit buf[ROWS][COLS]) {
   count++;
 
   if (set) {
@@ -234,34 +266,30 @@ void clk_main(mutex* m, unit buf[ROWS][COLS]) {
       }
     }
 
-    m->enter();
+    enter();
     const time_t next_horizon = m_next_horizon;
     const time_t current      = m_current;
     const time_t prev_horizon = m_prev_horizon;
-    m->leave();
+    leave();
 
     unittime(buf[0], next_horizon);
     unittime(buf[1], current);
     unittime(buf[2], prev_horizon);
 
-    buf[ROWS - 1][COLS - 1].dot = count % 2;
+    buf[1][23].dot = count % 2;
   }
 }
 
 //------------------------------------------------------------------------------
 
-void clk_switch(mutex* m, bool b) {
+void clk_switch(bool b) {
   set = b;
-  set_dirty(m);
 }
 
-void clk_select(mutex* m, int d) {
+void clk_select(int d) {
   selected += d;
-  set_dirty(m);
 }
 
-void clk_adjust(mutex* m, int d) {
+void clk_adjust(int d) {
   adjusted += d;
-  set_current(m, add_mday(get_current(m), d));
-  set_dirty(m);
 }

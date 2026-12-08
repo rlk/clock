@@ -13,6 +13,7 @@
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include "pico/time.h"
+#include "set.h"
 #include "work.h"
 
 #define DEVICES 12  // number of display devices
@@ -84,18 +85,6 @@ static int intensity = 3;
 
 //------------------------------------------------------------------------------
 
-static void enter() {
-  critical_section_enter_blocking(&critical_section);
-}
-
-static void leave() {
-  critical_section_exit(&critical_section);
-}
-
-static mutex m = {enter, leave};
-
-//------------------------------------------------------------------------------
-
 void pio_put() {
   uint32_t data[MAXC][BITS];
 
@@ -138,11 +127,11 @@ static void select_event(int state) {
 
   if (select_state == 3) {
     if (select_count > select_prev) {
-      clk_select(&m, +1);
+      clk_select(+1);
       select_prev = select_count;
     }
     if (select_count < select_prev) {
-      clk_select(&m, -1);
+      clk_select(-1);
       select_prev = select_count;
     }
   }
@@ -154,11 +143,13 @@ static void adjust_event(int state) {
 
   if (adjust_state == 3) {
     if (adjust_count > adjust_prev) {
-      clk_adjust(&m, +1);
+      clk_adjust(+1);
+      inc_mday();
       adjust_prev = adjust_count;
     }
     if (adjust_count < adjust_prev) {
-      clk_adjust(&m, -1);
+      clk_adjust(-1);
+      dec_mday();
       adjust_prev = adjust_count;
     }
   }
@@ -166,7 +157,7 @@ static void adjust_event(int state) {
 
 static void switch_event(int state) {
   absolute_time_t a = get_absolute_time();
-  clk_switch(&m, state);
+  clk_switch(state);
   absolute_time_t b = get_absolute_time();
 
   int64_t d = absolute_time_diff_us(a, b);
@@ -258,14 +249,14 @@ static bool main_tick(repeating_timer_t* timer) {
   const time_t current = time(NULL);
 
   if (previous != current) {
-    clk_time(&m, current);
+    clk_time(current);
     previous = current;
 
     if (multicore_fifo_wready()) {
       multicore_fifo_push_blocking(WORK_GO);
     }
   }
-  clk_main(&m, buffer);
+  clk_main(buffer);
 
   for (int d = 0; d < DEVICES; d++) {
     int n = 0;
@@ -382,27 +373,32 @@ static void main_entry() {
 
 //------------------------------------------------------------------------------
 
+static void enter() {
+  critical_section_enter_blocking(&critical_section);
+}
+
+static void leave() {
+  critical_section_exit(&critical_section);
+}
+
+static bool yield() {
+  return multicore_fifo_rvalid();
+}
+
 static void work_entry() {
+  clk_init(enter, leave, yield);
   while (true) {
-    if (multicore_fifo_rvalid()) {
-      clk_work(&m, multicore_fifo_pop_blocking());
+    if (multicore_fifo_pop_blocking()) {
+      clk_work();
     }
   }
 }
 
 //------------------------------------------------------------------------------
 
-void setclock() {
-  struct timeval tv = {1794852000, 0};
-  settimeofday(&tv, NULL);
-
-  setenv("TZ", "CST6CDT,M3.2.0,M11.1.0", 1);
-  tzset();
-}
-
 int main() {
-  setclock();
   stdio_init_all();
+  set_init();
   critical_section_init(&critical_section);
 
   multicore_reset_core1();
