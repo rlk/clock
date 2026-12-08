@@ -238,5 +238,5 @@ double alt(double T, const double* location) {
 double ang(double T, const double* location) {
   solution S;
   sunall(&S, T, 1e-7, location[0], location[1]);
-  return S.H;
+  return signedrad(S.H);
 }

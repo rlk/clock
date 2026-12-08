@@ -131,9 +131,8 @@ static bool calc_current(double T) {
 
 static bool calc_transit(double T) {
   const double d = location[0] / 2.0 / M_PI;
-
   const double J = T * 365250.0;
-  const double M = round(J - d);
+  const double M = round(J - d) + d;
   const double U = M / 365250.0;
 
   calc_init(&transit, ang, location, U - 0.5 * HOURS, U + 0.5 * HOURS);

@@ -48,17 +48,3 @@ Or UTC:
         - calc seasons
 
 - The brackets must be cached because the calculations can't be trusted while in progress
-
-...
-Feb 26 shows J2000
-Feb 27 works
-...
-Mar 21 works
-Mar 22 sunrise is almost yesterday's sunset
-...
-Aug 29 sunrise is almost yesterday's sunset
-Aug 30 works
-...
-Nov 6 works
-Nov 7 shows J2000
-...

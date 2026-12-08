@@ -207,11 +207,12 @@ static void test_clk_work() {
       {1793509200, set31, rise01},  // SUN NOV 01 2026 00:00:00 CDT
       {1793527200, set31, rise01},  // SUN NOV 01 2026 04:00:00 CST
   };
+  const int n = sizeof (test) / sizeof (struct test);
 
   unit buf[ROWS][COLS];
   unitclr(buf);
 
-  for (int i = 0; i < 9; i++) {
+  for (int i = 0; i < n; i++) {
 
     clk_init(0, 0, 0);
     clk_time(test[i].time);

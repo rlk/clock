@@ -1,5 +1,7 @@
 #include "calc.h"
 
+#include <assert.h>
+
 void calc_copy(calculation* c, calculation* o) {
   c->x0 = o->x0;
   c->y0 = o->y0;
@@ -8,11 +10,13 @@ void calc_copy(calculation* c, calculation* o) {
 }
 
 void calc_init(calculation* c, function f, const double* k, double x0,
-              double x1) {
+               double x1) {
   c->x0 = x0;
   c->y0 = f(x0, k);
   c->x1 = x1;
   c->y1 = (x0 == x1) ? c->y0 : f(x1, k);
+
+  // assert((x0 == x1) || ((c->y0 > 0) != (c->y1 > 0)));
 }
 
 bool calc_test(calculation* c, predicate p) {
@@ -32,6 +36,6 @@ void calc_step(calculation* c, function f, const double* k) {
   }
 }
 
-double calc_value(calculation *c) {
+double calc_value(calculation* c) {
   return (c->x0 + c->x1) / 2.0;
 }
