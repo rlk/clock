@@ -110,7 +110,8 @@ static int count = 0;  // Display redraw count
 
 //------------------------------------------------------------------------------
 
-static bool check() {
+// Post current results. Return true on yield.
+static bool op_yield() {
   const double t_transit      = totime(calc_value(&transit));
   const double t_next_horizon = totime(calc_value(&next_horizon));
   const double t_prev_horizon = totime(calc_value(&prev_horizon));
@@ -124,74 +125,72 @@ static bool check() {
   return yield();
 }
 
-static bool calc_current(double T) {
+// Run a full calculation. Return true on earliest yield.
+static bool op_calc(calculation* c, function f, double x0, double x1) {
+  calc_init(c, f, location, x0, x1);
+  if (op_yield()) return true;
+
+  while (calc_test(c, toofar)) {
+    calc_step(c, f, location);
+    if (op_yield()) return true;
+  }
+  return false;
+}
+
+// Calculate values at the current time.
+static bool op_current(double T) {
   current_h = alt(T, location);
   return false;
 }
 
-static bool calc_transit(double T) {
+// Calculate values at the time of solar transit.
+static bool op_transit(double T) {
   const double d = location[0] / 2.0 / M_PI;
   const double J = T * 365250.0;
   const double M = round(J - d) + d;
   const double U = M / 365250.0;
 
-  calc_init(&transit, ang, location, U - 0.5 * HOURS, U + 0.5 * HOURS);
-  if (check()) return true;
-
-  while (calc_test(&transit, toofar)) {
-    calc_step(&transit, ang, location);
-    if (check()) return true;
-  }
+  if (op_calc(&transit, ang, U - 0.5 * HOURS, U + 0.5 * HOURS)) return true;
 
   transit_T = calc_value(&transit);
   transit_h = alt(transit_T, location);  // TODO: optimize
 
   if (T < transit_T) {
-    prev_transit_T = transit_T - 0.5 * DAYS;
+    prev_transit_T = transit_T - 12 * HOURS;
     next_transit_T = transit_T;
   } else {
     prev_transit_T = transit_T;
-    next_transit_T = transit_T + 0.5 * DAYS;
+    next_transit_T = transit_T + 12 * HOURS;
   }
   return false;
 }
 
-static bool calc_horizon(double T) {
+// Calculate the nearest sunrise and sunset.
+static bool op_horizon(double T) {
   // if the sun rises today
   if (transit_h > 0) {
-    const double T0 = transit_T;
+    const double tm24 = transit_T - 24 * HOURS;
+    const double tm12 = transit_T - 12 * HOURS;
+    const double noon = transit_T;
+    const double tp12 = transit_T + 12 * HOURS;
+    const double tp24 = transit_T + 24 * HOURS;
 
     // If the sun is up
     if (current_h > 0) {
-      calc_init(&prev_horizon, alt, location, T0 - 0.5 * DAYS, T0 - 0.0 * DAYS);
-      if (check()) return true;
-      calc_init(&next_horizon, alt, location, T0 - 0.0 * DAYS, T0 + 0.5 * DAYS);
-      if (check()) return true;
+      if (op_calc(&prev_horizon, alt, tm12, noon)) return true;
+      if (op_calc(&next_horizon, alt, noon, tp12)) return true;
     }
 
     // else if the sun is down and it's before noon
-    else if (T < T0) {
-      calc_init(&prev_horizon, alt, location, T0 - 1.0 * DAYS, T0 - 0.5 * DAYS);
-      if (check()) return true;
-      calc_init(&next_horizon, alt, location, T0 - 0.5 * DAYS, T0 + 0.0 * DAYS);
-      if (check()) return true;
+    else if (T < noon) {
+      if (op_calc(&prev_horizon, alt, tm24, tm12)) return true;
+      if (op_calc(&next_horizon, alt, tm12, noon)) return true;
     }
 
     // else if the sun is down and it's after noon
     else {
-      calc_init(&prev_horizon, alt, location, T0 - 0.0 * DAYS, T0 + 0.5 * DAYS);
-      if (check()) return true;
-      calc_init(&next_horizon, alt, location, T0 + 0.5 * DAYS, T0 + 1.0 * DAYS);
-      if (check()) return true;
-    }
-
-    while (calc_test(&prev_horizon, toofar)) {
-      calc_step(&prev_horizon, alt, location);
-      if (check()) return true;
-    }
-    while (calc_test(&next_horizon, toofar)) {
-      calc_step(&next_horizon, alt, location);
-      if (check()) return true;
+      if (op_calc(&prev_horizon, alt, noon, tp12)) return true;
+      if (op_calc(&next_horizon, alt, tp12, tp24)) return true;
     }
 
   } else {
@@ -205,16 +204,17 @@ static bool calc_horizon(double T) {
   return false;
 }
 
+// Refresh all values. Return true if yield interrupts any calculation.
 bool go() {
   const double T = fromtime(get_current());
 
   if (last_T != T) {
     if (T < prev_transit_T || next_transit_T <= T) {
-      if (calc_current(T)) return true;
-      if (calc_transit(T)) return true;
+      if (op_current(T)) return true;
+      if (op_transit(T)) return true;
     }
     if (T < prev_horizon_T || next_horizon_T <= T) {
-      if (calc_horizon(T)) return true;
+      if (op_horizon(T)) return true;
     }
     last_T = T;
   }

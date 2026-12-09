@@ -32,11 +32,7 @@ typedef struct {
 void sunecl(solution*, double, double);
 void sunequ(solution*, double);
 void sunloc(solution*, double, double, double);
-
-#define HALF_DAY (0.5 / 365250.0)                  // half day
-#define HALF_HOUR (30.0 / 365250.0 / 24.0 / 60.0)  // half hour
-#define EQS_D (1.0 / 365250.0)                     // one day
-#define RST_D (30.0 / 365250.0 / 24.0 / 60.0)      // half hour
+void sunall(solution*, double, double, double, double);
 
 double mar(double T, const double* unused);
 double jun(double T, const double* unused);
