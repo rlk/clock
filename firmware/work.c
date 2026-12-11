@@ -110,6 +110,17 @@ static int count = 0;  // Display redraw count
 
 //------------------------------------------------------------------------------
 
+// The op functions perform astronomical calculations in a background thread
+// running on Core 1. They use a form of cooperative multitasking.
+//
+// The configured yield function indicates a request to switch tasks. Each op
+// function checks the value frequently, returning true if a yield request is
+// detected, or false if the calculation completed normally.
+//
+// Additionally, with each yield check, the current state of all calculations is
+// synchronized to shared memory, protected by the configured enter and leave
+// functions. This permits a live view of the calculations as they progress.
+
 // Post current results. Return true on yield.
 static bool op_yield() {
   const double t_transit      = totime(calc_value(&transit));
@@ -137,23 +148,16 @@ static bool op_calc(calculation* c, function f, double x0, double x1) {
   return false;
 }
 
-// Calculate values at the current time.
-static bool op_current(double T) {
-  current_h = alt(T, location);
-  return false;
-}
-
-// Calculate values at the time of solar transit.
+// Calculate the nearest time of solar transit (and bracketing midnight).
 static bool op_transit(double T) {
   const double d = location[0] / 2.0 / M_PI;
   const double J = T * 365250.0;
   const double M = round(J - d) + d;
   const double U = M / 365250.0;
 
-  if (op_calc(&transit, ang, U - 0.5 * HOURS, U + 0.5 * HOURS)) return true;
+  if (op_calc(&transit, ang, U - 30 * MINUTES, U + 30 * MINUTES)) return true;
 
   transit_T = calc_value(&transit);
-  transit_h = alt(transit_T, location);  // TODO: optimize
 
   if (T < transit_T) {
     prev_transit_T = transit_T - 12 * HOURS;
@@ -163,6 +167,13 @@ static bool op_transit(double T) {
     next_transit_T = transit_T + 12 * HOURS;
   }
   return false;
+}
+
+// Calculate the solar altitude at the current and transit times.
+static bool op_altitude(double current_T) {
+  current_h = alt(current_T, location);
+  transit_h = alt(transit_T, location);
+  return op_yield();
 }
 
 // Calculate the nearest sunrise and sunset.
@@ -210,10 +221,10 @@ bool go() {
 
   if (last_T != T) {
     if (T < prev_transit_T || next_transit_T <= T) {
-      if (op_current(T)) return true;
       if (op_transit(T)) return true;
     }
     if (T < prev_horizon_T || next_horizon_T <= T) {
+      if (op_altitude(T)) return true;
       if (op_horizon(T)) return true;
     }
     last_T = T;
@@ -241,8 +252,8 @@ void clk_time(time_t t) {
   set_current(t);
 }
 
-void clk_work() {
-  go();
+bool clk_work() {
+  return go();
 }
 
 void clk_main(unit buf[ROWS][COLS]) {

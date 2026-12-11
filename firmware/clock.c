@@ -45,9 +45,8 @@
 #define SELA_PIN 26  // select rotary encoder
 #define SELB_PIN 27  // select rotary encoder
 
-#define MAIN_TICK_DELAY 100000    // Main thread tick delay in µs
-#define WORK_TICK_DELAY 100000    // Work thread tick delay in µs
-#define RTRY_DEBOUNCE_DELAY 500   // Rotary encoder debounce delay in µs
+#define MAIN_TICK_DELAY 10000     // Main thread tick delay in µs
+#define RTRY_DEBOUNCE_DELAY 250   // Rotary encoder debounce delay in µs
 #define SWCH_DEBOUNCE_DELAY 5000  // Switch debounce delay in µs
 #define PIO_CLOCK 2               // PIO clock clock rate in MHz
 
@@ -82,6 +81,8 @@ static bool adja;
 static bool adjb;
 
 static int intensity = 3;
+
+static void update();
 
 //------------------------------------------------------------------------------
 
@@ -135,6 +136,7 @@ static void select_event(int state) {
       select_prev = select_count;
     }
   }
+  // printf("select %d %d\n", select_state, select_count);
 }
 
 static void adjust_event(int state) {
@@ -145,14 +147,17 @@ static void adjust_event(int state) {
     if (adjust_count > adjust_prev) {
       clk_adjust(+1);
       inc_mday();
+      update();
       adjust_prev = adjust_count;
     }
     if (adjust_count < adjust_prev) {
       clk_adjust(-1);
       dec_mday();
+      update();
       adjust_prev = adjust_count;
     }
   }
+  // printf("adjust %d %d\n", adjust_state, adjust_count);
 }
 
 static void switch_event(int state) {
@@ -162,7 +167,7 @@ static void switch_event(int state) {
 
   int64_t d = absolute_time_diff_us(a, b);
 
-  printf("%lld µs\n", (long long) d);
+  // printf("%lld µs\n", (long long) d);
 }
 
 //------------------------------------------------------------------------------
@@ -251,10 +256,7 @@ static bool main_tick(repeating_timer_t* timer) {
   if (previous != current) {
     clk_time(current);
     previous = current;
-
-    if (multicore_fifo_wready()) {
-      multicore_fifo_push_blocking(WORK_GO);
-    }
+    update();
   }
   clk_main(buffer);
 
@@ -385,11 +387,20 @@ static bool yield() {
   return multicore_fifo_rvalid();
 }
 
+static void update() {
+  if (multicore_fifo_wready()) {
+    multicore_fifo_push_blocking(WORK_GO);
+  }
+}
+
 static void work_entry() {
   clk_init(enter, leave, yield);
+  multicore_fifo_drain();
   while (true) {
     if (multicore_fifo_pop_blocking()) {
-      clk_work();
+      if (clk_work() == false) {
+        multicore_fifo_drain();
+      }
     }
   }
 }

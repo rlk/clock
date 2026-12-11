@@ -15,7 +15,7 @@ bool   toofar(double A, double B);
 
 void clk_init(void (*)(), void (*)(), bool (*)());
 void clk_time(time_t time);           // set the time
-void clk_work();                      // work thread
+bool clk_work();                      // work thread
 void clk_main(unit buf[ROWS][COLS]);  // main thread
 
 void clk_switch(bool);  // flip the switch
