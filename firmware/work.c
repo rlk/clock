@@ -31,6 +31,8 @@ static time_t m_current      = 0;
 static time_t m_transit      = 0;
 static time_t m_next_horizon = 0;
 static time_t m_prev_horizon = 0;
+static time_t m_next_season  = 0;
+static time_t m_prev_season  = 0;
 
 static double location[] = {
     rad(+87.7845),
@@ -126,11 +128,15 @@ static bool op_yield() {
   const double t_transit      = totime(calc_value(&transit));
   const double t_next_horizon = totime(calc_value(&next_horizon));
   const double t_prev_horizon = totime(calc_value(&prev_horizon));
+  const double t_next_season  = totime(calc_value(&next_season));
+  const double t_prev_season  = totime(calc_value(&prev_season));
 
   enter();
   m_transit      = t_transit;
   m_next_horizon = t_next_horizon;
   m_prev_horizon = t_prev_horizon;
+  m_next_season  = t_next_season;
+  m_prev_season  = t_prev_season;
   leave();
 
   return yield();
@@ -215,6 +221,35 @@ static bool op_horizon(double T) {
   return false;
 }
 
+// Calculate the nearest solstice and equinox.
+static bool op_season(double T) {
+  const double lambda = mar(T, 0);
+  const double d      = 0.25 * YEARS;
+
+  if (lambda < -M_PI_2) {
+    // Fall
+    if (op_calc(&prev_season, sep, T - d, T)) return true;
+    if (op_calc(&next_season, dec, T, T + d)) return true;
+  } else if (lambda < 0.0) {
+    // Winter
+    if (op_calc(&prev_season, dec, T - d, T)) return true;
+    if (op_calc(&next_season, mar, T, T + d)) return true;
+  } else if (lambda < +M_PI_2) {
+    // Spring
+    if (op_calc(&prev_season, mar, T - d, T)) return true;
+    if (op_calc(&next_season, jun, T, T + d)) return true;
+  } else {
+    // Summer
+    if (op_calc(&prev_season, jun, T - d, T)) return true;
+    if (op_calc(&next_season, sep, T, T + d)) return true;
+  }
+
+  prev_season_T = calc_value(&prev_season);
+  next_season_T = calc_value(&next_season);
+
+  return false;
+}
+
 // Refresh all values. Return true if yield interrupts any calculation.
 bool go() {
   const double T = fromtime(get_current());
@@ -226,6 +261,9 @@ bool go() {
     if (T < prev_horizon_T || next_horizon_T <= T) {
       if (op_altitude(T)) return true;
       if (op_horizon(T)) return true;
+    }
+    if (T < prev_season_T || next_season_T <= T) {
+      if (op_season(T)) return true;
     }
     last_T = T;
   }
@@ -276,15 +314,27 @@ void clk_main(unit buf[ROWS][COLS]) {
       }
     }
 
+    time_t next;
+    time_t curr;
+    time_t prev;
+
     enter();
-    const time_t next_horizon = m_next_horizon;
-    const time_t current      = m_current;
-    const time_t prev_horizon = m_prev_horizon;
+    switch (selected % 2) {
+      case 0:
+        next = m_next_horizon;
+        prev = m_prev_horizon;
+        break;
+      case 1:
+        next = m_next_season;
+        prev = m_prev_season;
+        break;
+    }
+    curr = m_current;
     leave();
 
-    unittime(buf[0], next_horizon);
-    unittime(buf[1], current);
-    unittime(buf[2], prev_horizon);
+    unittime(buf[0], next);
+    unittime(buf[1], curr);
+    unittime(buf[2], prev);
 
     buf[1][23].dot = count % 2;
   }

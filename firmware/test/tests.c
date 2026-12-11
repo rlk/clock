@@ -185,7 +185,7 @@ static void test_table26e() {
   }
 }
 
-static void test_clk_work() {
+static void test_clk_work_horizons() {
   const char* set30  = "FRI OCT 3O 2O26 17 47 43 CDT    ";
   const char* rise31 = "SAT OCT 31 2O26 O7 22 29 CDT    ";
   const char* set31  = "SAT OCT 31 2O26 17 46 26 CDT    ";
@@ -207,13 +207,56 @@ static void test_clk_work() {
       {1793509200, set31, rise01},  // SUN NOV 01 2026 00:00:00 CDT
       {1793527200, set31, rise01},  // SUN NOV 01 2026 04:00:00 CST
   };
-  const int n = sizeof (test) / sizeof (struct test);
+  const int n = sizeof(test) / sizeof(struct test);
 
   unit buf[ROWS][COLS];
   unitclr(buf);
 
   for (int i = 0; i < n; i++) {
+    clk_init(0, 0, 0);
+    clk_time(test[i].time);
+    clk_work();
+    clk_main(buf);
 
+    char p[COLS + 1];
+    char n[COLS + 1];
+
+    unitdigs(buf[2], p);
+    unitdigs(buf[0], n);
+
+    assert_streq(p, test[i].prev);
+    assert_streq(n, test[i].next);
+  }
+}
+
+static void test_clk_work_seasons() {
+  struct test {
+    time_t      time;
+    const char* prev;
+    const char* next;
+  };
+  const struct test test[] = {
+      {-1028962800,                         // Sun May 24 12:00:00 CDT 1937
+       "SAT MAR 2O 1937 18 4S 3O CST    ",  //
+       "MON JUN 21 1937 14 12 26 CST    "},
+      {-15058800,                           // Thu Jul 10 12:00:00 CDT 1969
+       "SAT JUN 21 1969 O7 SS 44 CST    ",  //
+       "MON SEP 22 1969 23 O7 3S CST    "},
+      {+1414774800,                         // Fri Oct 31 12:00:00 CDT 2014
+       "MON SEP 22 2O14 21 3O 11 CDT    ",  //
+       "SUN DEC 21 2O14 17 O4 O8 CST    "},
+      {+220644000,                          // Tue Dec 28 12:00:00 CST 1976
+       "TUE DEC 21 1976 11 3S S6 CST    ",  //
+       "SUN MAR 2O 1977 12 43 OS CDT    "},
+  };
+  const int n = sizeof(test) / sizeof(struct test);
+
+  unit buf[ROWS][COLS];
+  unitclr(buf);
+
+  clk_select(1);
+
+  for (int i = 0; i < n; i++) {
     clk_init(0, 0, 0);
     clk_time(test[i].time);
     clk_work();
@@ -243,6 +286,23 @@ static void test_chart_altitude() {
   }
 }
 
+void test_chart_seasons() {
+  const double T0 = toT(2026, 1, 1);
+  const double T1 = toT(2027, 1, 1);
+  const int    n  = 365;
+
+  for (int i = 0; i <= n; i++) {
+    const double T  = T0 + (T1 - T0) * i / n;
+    const double M0 = mar(T, NULL);
+    const double J0 = jun(T, NULL);
+    const double S0 = sep(T, NULL);
+    const double D0 = dec(T, NULL);
+
+    printf("%f %f %f %f %f \n", (T - T0) * 365250.0,  //
+           signedrad(M0), signedrad(J0), signedrad(S0), signedrad(D0));
+  }
+}
+
 int main(int argc, char** argv) {
   setenv("TZ", "CST6CDT,M3.2.0,M11.1.0", 1);
   tzset();
@@ -252,7 +312,7 @@ int main(int argc, char** argv) {
   while ((c = getopt(argc, argv, "p")) != -1) {
     switch (c) {
       case 'p':
-        test_chart_altitude();
+        test_chart_seasons();
         return 0;
     }
   }
@@ -261,7 +321,9 @@ int main(int argc, char** argv) {
   test_example11b();
   test_example24a();
   test_table26e();
-  test_clk_work();
+
+  test_clk_work_horizons();
+  test_clk_work_seasons();
 
   return 0;
 }

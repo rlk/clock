@@ -30,9 +30,14 @@ Or UTC:
 
 ## Equinox & Solstice
 
+### UTC
+
 - https://aa.usno.navy.mil/calculated/seasons?year=2026&tz=0.00&tz_sign=-1&tz_label=false&dst=false&submit=Get+Data
 - https://aa.usno.navy.mil/calculated/seasons?year=2005&tz=0.00&tz_sign=-1&tz_label=false&dst=false&submit=Get+Data
 
+### UTC-5
+
+- https://aa.usno.navy.mil/calculated/seasons?year=2026&tz=5.00&tz_sign=-1&tz_label=false&dst=false&submit=Get+Data
 
 ## Todo
 

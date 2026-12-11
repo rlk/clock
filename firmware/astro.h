@@ -10,6 +10,7 @@ double signedrad(double);
 double toT(int, int, double);
 double toGMST(double);
 
+#define YEARS (1.0 / 1000.0)
 #define DAYS (1.0 / 365250.0)
 #define HOURS (DAYS / 24.0)
 #define MINUTES (HOURS / 60.0)

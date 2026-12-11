@@ -93,6 +93,7 @@ fig, ax = plt.subplots()
 
 nav = MouseNavigation(ax)
 
+plt.yticks([-np.pi, -np.pi/2, 0, np.pi/2, np.pi])
 # plt.gca().xaxis.set_major_locator(MultipleLocator(45))
 plt.grid(alpha=0.25)
 
