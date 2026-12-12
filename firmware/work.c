@@ -85,6 +85,12 @@ static time_t get_current() {
 
 //------------------------------------------------------------------------------
 
+static const char* s_empty    = "";
+static const char* s_sunrise  = "Sunrise";
+static const char* s_sunset   = " Sunset";
+static const char* s_equinox  = "Equinox";
+static const char* s_solstice = "Solstce";
+
 // These values are local to the WORK thread.
 
 static double current_h;  // Current solar altitude
@@ -104,10 +110,10 @@ static calculation prev_horizon;  // Previous sunrise or sunset calculation
 static calculation next_season;   // Next equinox or solstice calculation
 static calculation prev_season;   // Previous equinox or solstice calculation
 
-static const char* next_horizon_str;  // Next sunrise or sunset string
-static const char* prev_horizon_str;  // Previous sunrise or sunset string
-static const char* next_season_str;   // Next equinox or solstice string
-static const char* prev_season_str;   // Previous equinox or solstice string
+static const char* s_next_horizon = "";  // Next sunrise or sunset string
+static const char* s_prev_horizon = "";  // Previous sunrise or sunset string
+static const char* s_next_season  = "";  // Next equinox or solstice string
+static const char* s_prev_season  = "";  // Previous equinox or solstice string
 
 static double last_T = 0;  // Time of last complete update
 
@@ -197,23 +203,31 @@ static bool op_horizon(double T) {
 
     // If the sun is up
     if (current_h > 0) {
+      s_prev_horizon = s_sunrise;
+      s_next_horizon = s_sunset;
       if (op_calc(&prev_horizon, alt, tm12, noon)) return true;
       if (op_calc(&next_horizon, alt, noon, tp12)) return true;
     }
 
     // else if the sun is down and it's before noon
     else if (T < noon) {
+      s_prev_horizon = s_sunset;
+      s_next_horizon = s_sunrise;
       if (op_calc(&prev_horizon, alt, tm24, tm12)) return true;
       if (op_calc(&next_horizon, alt, tm12, noon)) return true;
     }
 
     // else if the sun is down and it's after noon
     else {
+      s_prev_horizon = s_sunset;
+      s_next_horizon = s_sunrise;
       if (op_calc(&prev_horizon, alt, noon, tp12)) return true;
       if (op_calc(&next_horizon, alt, tp12, tp24)) return true;
     }
 
   } else {
+    s_prev_horizon = s_empty;
+    s_next_horizon = s_empty;
     memset(&next_horizon, 0, sizeof(calculation));
     memset(&prev_horizon, 0, sizeof(calculation));
   }
@@ -231,18 +245,26 @@ static bool op_season(double T) {
 
   if (lambda < -M_PI_2) {
     // Fall
+    s_prev_season = s_equinox;
+    s_next_season = s_solstice;
     if (op_calc(&prev_season, sep, T - d, T)) return true;
     if (op_calc(&next_season, dec, T, T + d)) return true;
   } else if (lambda < 0.0) {
     // Winter
+    s_prev_season = s_solstice;
+    s_next_season = s_equinox;
     if (op_calc(&prev_season, dec, T - d, T)) return true;
     if (op_calc(&next_season, mar, T, T + d)) return true;
   } else if (lambda < +M_PI_2) {
     // Spring
+    s_prev_season = s_equinox;
+    s_next_season = s_solstice;
     if (op_calc(&prev_season, mar, T - d, T)) return true;
     if (op_calc(&next_season, jun, T, T + d)) return true;
   } else {
     // Summer
+    s_prev_season = s_solstice;
+    s_next_season = s_equinox;
     if (op_calc(&prev_season, jun, T - d, T)) return true;
     if (op_calc(&next_season, sep, T, T + d)) return true;
   }
@@ -287,28 +309,34 @@ static void display_clr(unit buf[ROWS][COLS]) {
 }
 
 static void display_ext(unit buf[ROWS][COLS]) {
-  time_t next;
-  time_t prev;
+  const char* s_next = s_empty;
+  const char* s_prev = s_empty;
+  time_t      t_next;
+  time_t      t_prev;
 
   enter();
   switch (select_page % 2) {
     case 0:
-      next = m_next_horizon;
-      prev = m_prev_horizon;
+      t_next = m_next_horizon;
+      t_prev = m_prev_horizon;
+      s_next = s_next_horizon;
+      s_prev = s_prev_horizon;
       break;
     case 1:
-      next = m_next_season;
-      prev = m_prev_season;
+      t_next = m_next_season;
+      t_prev = m_prev_season;
+      s_next = s_next_season;
+      s_prev = s_prev_season;
       break;
   }
   leave();
 
-  unittime(buf[0], next);
-  unittime(buf[2], prev);
+  unittime(buf[0], t_next, s_next);
+  unittime(buf[2], t_prev, s_prev);
 }
 
 static void display_now(unit buf[ROWS][COLS]) {
-  unittime(buf[1], get_current());
+  unittime(buf[1], get_current(), s_empty);
 }
 
 static void display_set(unit buf[ROWS][COLS]) {
@@ -376,5 +404,6 @@ void clk_select(int d) {
 void clk_adjust(int d) {
   if (set) {
     set_add(select_item, d);
+    last_T = 0;
   }
 }

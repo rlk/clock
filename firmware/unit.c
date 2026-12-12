@@ -10,8 +10,15 @@ static const char monstr[12][4] = {
     "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
 };
 
-static const char daystr[7][4] = {
-    "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT",
+static const char* daystr[7] = {
+    " Sunday",  //
+    " Monday",  //
+    "Tuesday",  //
+    " Wednes",  //
+    "  Thurs",  //
+    " Friday",  //
+    "  Satur",  //
+
 };
 
 static void put(unit* s, char c) {
@@ -52,57 +59,60 @@ void unitdec(unit* buf, int d, int n) {
   }
 }
 
-void unitstr(unit* buf, const char* str) {
-  for (int i = 0; str[i]; i++) {
+void unitstr(unit* buf, const char* str, int n) {
+  for (int i = 0; str[i] && i < n; i++) {
     put(buf + i, str[i]);
   }
 }
 
-void unitint(unit *buf, int n, int k) {
+void unitint(unit* buf, int n, int k) {
   for (int i = 0; i < n; i++) {
     buf[i].intensity = k;
   }
 }
 
-void unittime(unit* buf, time_t t) {
+void unittime(unit* buf, time_t t, const char* label) {
   struct tm tm;
 
   localtime_r(&t, &tm);
 
   tm.tm_year += 1900;
 
-  unitstr(buf + 0, daystr[tm.tm_wday]);
-  unitstr(buf + 4, monstr[tm.tm_mon]);
-  unitdec(buf + 8, tm.tm_mday, 2);
-  unitdec(buf + 11, tm.tm_year, 4);
-  unitdec(buf + 16, tm.tm_hour, 2);
-  unitdec(buf + 19, tm.tm_min, 2);
-  unitdec(buf + 22, tm.tm_sec, 2);
-  unitstr(buf + 25, tzname[tm.tm_isdst]);
+  unitstr(buf + 0, daystr[tm.tm_wday], 7);
+  unitstr(buf + 8, monstr[tm.tm_mon], 3);
+  unitdec(buf + 12, tm.tm_mday, 2);
+  unitdec(buf + 15, tm.tm_year, 4);
+
+  unitdec(buf + 20, tm.tm_hour, 2);
+  unitdec(buf + 23, tm.tm_min, 2);
+  unitdec(buf + 26, tm.tm_sec, 2);
+
+  unitstr(buf + 29, tzname[tm.tm_isdst], 3);
+  unitstr(buf + 0, label, 8);
 }
 
-void unititem(unit *buf, int e, int k) {
+void unititem(unit* buf, int e, int k) {
   switch (e) {
-    case T_SECOND:
-      unitint(buf + 22, 2, k);
-      break;
-    case T_MINUTE:
-      unitint(buf + 19, 2, k);
-      break;
-    case T_HOUR:
-      unitint(buf + 16, 2, k);
+    case T_MONTH:
+      unitint(buf + 8, 3, k);
       break;
     case T_DAY:
-      unitint(buf + 8, 2, k);
-      break;
-    case T_MONTH:
-      unitint(buf + 4, 3, k);
+      unitint(buf + 12, 2, k);
       break;
     case T_YEAR:
-      unitint(buf + 11, 4, k);
+      unitint(buf + 15, 4, k);
+      break;
+    case T_HOUR:
+      unitint(buf + 20, 2, k);
+      break;
+    case T_MINUTE:
+      unitint(buf + 23, 2, k);
+      break;
+    case T_SECOND:
+      unitint(buf + 26, 2, k);
       break;
     case T_TIMEZONE:
-      unitint(buf + 25, 4, k);
+      unitint(buf + 29, 3, k);
       break;
   }
 }

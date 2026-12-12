@@ -11,23 +11,23 @@ static int zoneindex = 5;
 // Change the field of struct tm indicated by enum e.
 static void change(struct tm* tm, int e, int d) {
   switch (e) {
-    case T_SECOND:
-      tm->tm_sec += d;
-      break;
-    case T_MINUTE:
-      tm->tm_min += d;
-      break;
-    case T_HOUR:
-      tm->tm_hour += d;
+    case T_MONTH:
+      tm->tm_mon += d;
       break;
     case T_DAY:
       tm->tm_mday += d;
       break;
-    case T_MONTH:
-      tm->tm_mon += d;
-      break;
     case T_YEAR:
       tm->tm_year += d;
+      break;
+    case T_HOUR:
+      tm->tm_hour += d;
+      break;
+    case T_MINUTE:
+      tm->tm_min += d;
+      break;
+    case T_SECOND:
+      tm->tm_sec += d;
       break;
     case T_TIMEZONE:
       zoneindex = (((zoneindex + d) % 24) + 24) % 24;

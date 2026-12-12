@@ -15,11 +15,7 @@ typedef struct {
 
 void unitclr(unit buf[ROWS][COLS]);
 
-void unitbin(unit*, uint32_t);
-void unitdec(unit*, int, int);
-void unitstr(unit*, const char*);
-
-void unittime(unit*, time_t);
+void unittime(unit*, time_t, const char *);
 void unititem(unit*, int, int);
 
 void unitdigs(unit*, char*);

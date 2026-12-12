@@ -186,10 +186,10 @@ static void test_table26e() {
 }
 
 static void test_clk_work_horizons() {
-  const char* set30  = "FRI OCT 3O 2O26 17 47 43 CDT    ";
-  const char* rise31 = "SAT OCT 31 2O26 O7 22 29 CDT    ";
-  const char* set31  = "SAT OCT 31 2O26 17 46 26 CDT    ";
-  const char* rise01 = "SUN NOV O1 2O26 O6 23 42 CST    ";
+  const char* set30  = " Sunset OCT 3O 2O26 17 47 43    ";
+  const char* rise31 = "Sunrise OCT 31 2O26 O7 22 29    ";
+  const char* set31  = " Sunset OCT 31 2O26 17 46 26    ";
+  const char* rise01 = "Sunrise NOV O1 2O26 O6 23 42    ";
 
   struct test {
     time_t      time;
