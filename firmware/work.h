@@ -14,12 +14,12 @@ time_t totime(double T);
 bool   toofar(double A, double B);
 
 void clk_init(void (*)(), void (*)(), bool (*)());
-void clk_time(time_t time);           // set the time
-bool clk_work();                      // work thread
-void clk_main(unit buf[ROWS][COLS]);  // main thread
+void clk_time(time_t time);
+bool clk_work();
+void clk_main(unit buf[ROWS][COLS]);
 
-void clk_switch(bool);  // flip the switch
-void clk_select(int);   // rotate the select encoder
-void clk_adjust(int);   // rotate the adjust encoder
+void clk_switch(bool);
+void clk_select(int);
+void clk_adjust(int);
 
 #endif

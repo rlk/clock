@@ -80,7 +80,7 @@ static bool selb;
 static bool adja;
 static bool adjb;
 
-static int intensity = 3;
+static int  intensity = 3;
 
 static void update();
 
@@ -129,14 +129,15 @@ static void select_event(int state) {
   if (select_state == 3) {
     if (select_count > select_prev) {
       clk_select(+1);
+      update();
       select_prev = select_count;
     }
     if (select_count < select_prev) {
       clk_select(-1);
+      update();
       select_prev = select_count;
     }
   }
-  // printf("select %d %d\n", select_state, select_count);
 }
 
 static void adjust_event(int state) {
@@ -146,28 +147,19 @@ static void adjust_event(int state) {
   if (adjust_state == 3) {
     if (adjust_count > adjust_prev) {
       clk_adjust(+1);
-      inc_mday();
       update();
       adjust_prev = adjust_count;
     }
     if (adjust_count < adjust_prev) {
       clk_adjust(-1);
-      dec_mday();
       update();
       adjust_prev = adjust_count;
     }
   }
-  // printf("adjust %d %d\n", adjust_state, adjust_count);
 }
 
 static void switch_event(int state) {
-  absolute_time_t a = get_absolute_time();
   clk_switch(state);
-  absolute_time_t b = get_absolute_time();
-
-  int64_t d = absolute_time_diff_us(a, b);
-
-  // printf("%lld µs\n", (long long) d);
 }
 
 //------------------------------------------------------------------------------

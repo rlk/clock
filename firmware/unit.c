@@ -1,5 +1,6 @@
 #include "unit.h"
 
+#include <set.h>
 #include <stdint.h>
 #include <sys/time.h>
 #include <time.h>
@@ -57,6 +58,12 @@ void unitstr(unit* buf, const char* str) {
   }
 }
 
+void unitint(unit *buf, int n, int k) {
+  for (int i = 0; i < n; i++) {
+    buf[i].intensity = k;
+  }
+}
+
 void unittime(unit* buf, time_t t) {
   struct tm tm;
 
@@ -74,6 +81,32 @@ void unittime(unit* buf, time_t t) {
   unitstr(buf + 25, tzname[tm.tm_isdst]);
 }
 
+void unititem(unit *buf, int e, int k) {
+  switch (e) {
+    case T_SECOND:
+      unitint(buf + 22, 2, k);
+      break;
+    case T_MINUTE:
+      unitint(buf + 19, 2, k);
+      break;
+    case T_HOUR:
+      unitint(buf + 16, 2, k);
+      break;
+    case T_DAY:
+      unitint(buf + 8, 2, k);
+      break;
+    case T_MONTH:
+      unitint(buf + 4, 3, k);
+      break;
+    case T_YEAR:
+      unitint(buf + 11, 4, k);
+      break;
+    case T_TIMEZONE:
+      unitint(buf + 25, 4, k);
+      break;
+  }
+}
+
 void unitdigs(unit* buf, char* str) {
   int c;
   for (c = 0; c < COLS; c++) {
@@ -86,6 +119,14 @@ void unitdots(unit* buf, char* str) {
   int c;
   for (c = 0; c < COLS; c++) {
     str[c] = buf[c].dot ? '.' : ' ';
+  }
+  str[c] = '\0';
+}
+
+void unitints(unit* buf, char* str) {
+  int c;
+  for (c = 0; c < COLS; c++) {
+    str[c] = buf[c].intensity;
   }
   str[c] = '\0';
 }

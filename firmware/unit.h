@@ -20,8 +20,10 @@ void unitdec(unit*, int, int);
 void unitstr(unit*, const char*);
 
 void unittime(unit*, time_t);
+void unititem(unit*, int, int);
 
 void unitdigs(unit*, char*);
 void unitdots(unit*, char*);
+void unitints(unit*, char*);
 
 #endif

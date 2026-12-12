@@ -2,6 +2,7 @@
 
 #include <astro.h>
 #include <math.h>
+#include <set.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,14 +35,16 @@ static time_t m_prev_horizon = 0;
 static time_t m_next_season  = 0;
 static time_t m_prev_season  = 0;
 
+//------------------------------------------------------------------------------
+
 static double location[] = {
     rad(+87.7845),
     rad(+41.8851),
 };
 
-static bool set      = false;
-static int  adjusted = 0;
-static int  selected = 0;
+static bool set         = false;
+static int  select_page = 0;
+static int  select_item = 0;
 
 //------------------------------------------------------------------------------
 
@@ -262,13 +265,67 @@ bool go() {
       if (op_altitude(T)) return true;
       if (op_horizon(T)) return true;
     }
-    if (T < prev_season_T || next_season_T <= T) {
-      if (op_season(T)) return true;
-    }
+    // if (T < prev_season_T || next_season_T <= T) {
+    //   if (op_season(T)) return true;
+    // }
     last_T = T;
   }
 
   return false;
+}
+
+//------------------------------------------------------------------------------
+
+static void display_clr(unit buf[ROWS][COLS]) {
+  for (int r = 0; r < ROWS; r++) {
+    for (int c = 0; c < COLS; c++) {
+      buf[r][c].dot       = 0;
+      buf[r][c].digit     = ' ';
+      buf[r][c].intensity = 3;
+    }
+  }
+}
+
+static void display_ext(unit buf[ROWS][COLS]) {
+  time_t next;
+  time_t prev;
+
+  enter();
+  switch (select_page % 2) {
+    case 0:
+      next = m_next_horizon;
+      prev = m_prev_horizon;
+      break;
+    case 1:
+      next = m_next_season;
+      prev = m_prev_season;
+      break;
+  }
+  leave();
+
+  unittime(buf[0], next);
+  unittime(buf[2], prev);
+}
+
+static void display_now(unit buf[ROWS][COLS]) {
+  unittime(buf[1], get_current());
+}
+
+static void display_set(unit buf[ROWS][COLS]) {
+  display_clr(buf);
+  display_ext(buf);
+  display_now(buf);
+
+  for (int c = 0; c < COLS; c++) {
+    buf[1][c].intensity = 0;
+  }
+  unititem(buf[1], select_item, 15);
+}
+
+static void display_run(unit buf[ROWS][COLS]) {
+  display_clr(buf);
+  display_ext(buf);
+  display_now(buf);
 }
 
 //------------------------------------------------------------------------------
@@ -295,61 +352,29 @@ bool clk_work() {
 }
 
 void clk_main(unit buf[ROWS][COLS]) {
-  count++;
-
   if (set) {
-    for (int r = 0; r < ROWS; r++) {
-      for (int c = 0; c < COLS; c++) {
-        buf[r][c].dot       = (adjusted == c) ? 1 : 0;
-        buf[r][c].digit     = 'O';
-        buf[r][c].intensity = (selected == c) ? 9 : 0;
-      }
-    }
+    display_set(buf);
   } else {
-    for (int r = 0; r < ROWS; r++) {
-      for (int c = 0; c < COLS; c++) {
-        buf[r][c].dot       = 0;
-        buf[r][c].digit     = ' ';
-        buf[r][c].intensity = 3;
-      }
-    }
-
-    time_t next;
-    time_t curr;
-    time_t prev;
-
-    enter();
-    switch (selected % 2) {
-      case 0:
-        next = m_next_horizon;
-        prev = m_prev_horizon;
-        break;
-      case 1:
-        next = m_next_season;
-        prev = m_prev_season;
-        break;
-    }
-    curr = m_current;
-    leave();
-
-    unittime(buf[0], next);
-    unittime(buf[1], curr);
-    unittime(buf[2], prev);
-
-    buf[1][23].dot = count % 2;
+    display_run(buf);
   }
+  buf[ROWS - 1][COLS - 1].dot = (count++) % 2;
 }
-
-//------------------------------------------------------------------------------
 
 void clk_switch(bool b) {
   set = b;
 }
 
 void clk_select(int d) {
-  selected += d;
+  const int c = T_COUNT;
+  if (set) {
+    select_item = (((select_item + d) % c) + c) % c;
+  } else {
+    select_page = (((select_page + d) % 2) + 2) % 2;
+  }
 }
 
 void clk_adjust(int d) {
-  adjusted += d;
+  if (set) {
+    set_add(select_item, d);
+  }
 }

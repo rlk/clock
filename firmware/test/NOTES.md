@@ -53,3 +53,40 @@ Or UTC:
         - calc seasons
 
 - The brackets must be cached because the calculations can't be trusted while in progress
+
+    01234567012345670123456701234567
+
+    SUNRISE SEP 22 2014 21 3O 11 CST
+        MON SEP 22 2014 21 3O 11 CDT
+     SUNSET SEP 22 2014 21 3O 11 CST
+
+    MON SEP 22 2O14 21 3O 11 SUNRISE
+    MON SEP 22 2O14 21 3O 11 CDT
+    MON SEP 22 2O14 21 3O 11 SUNSET
+
+    MON SEP 22 2O14 21 3O 11 SOLSTIC
+    MON SEP 22 2O14 21 3O 11 CDT
+    MON SEP 22 2O14 21 3O 11 EQUINOX
+
+    MON  MONDAY
+    TUE TUESDAY
+    WED WEDNESD
+    THU  THURSD
+    FRI  FRIDAY
+    SAT  SATURD
+    SUN  SUNDAY
+
+    SUNRISE
+     SUNSET
+    SOLSTIC
+    EQUINOX
+    PERIHEL
+    APHELIO
+     RADIUS
+      EPOCH
+       NEXT
+       PREV
+
+Could use Adjust to select
+    - a label option (day versus label)
+    - a subsecond display
