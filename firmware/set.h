@@ -1,6 +1,8 @@
 #ifndef SET_H
 #define SET_H
 
+#include <time.h>
+
 // Arbitrarily selected default configuration for each of 24 timezones.
 // These account for the fact that the Pico SDK has no timezone database.
 static const char* const timezones[24] = {
@@ -44,6 +46,7 @@ enum {
 };
 
 void set_init();
+void set_time(time_t t);
 void set_add(int, int);
 
 #endif

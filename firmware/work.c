@@ -129,8 +129,6 @@ static const char* s_prev_horizon = "";  // Previous sunrise or sunset string
 static const char* s_next_season  = "";  // Next equinox or solstice string
 static const char* s_prev_season  = "";  // Previous equinox or solstice string
 
-static double last_T = 0;  // Time of last complete update
-
 static int count = 0;  // Display redraw count
 
 //------------------------------------------------------------------------------
@@ -373,7 +371,6 @@ void clk_init(void (*e)(), void (*l)(), bool (*y)()) {
   enter          = e ? e : nothing;
   leave          = l ? l : nothing;
   yield          = y ? y : never;
-  last_T         = 0;
   next_transit_T = 0;
   prev_transit_T = 0;
   next_horizon_T = 0;
@@ -418,6 +415,5 @@ void clk_select(int d) {
 void clk_adjust(int d) {
   if (set) {
     set_add(select_item, d);
-    last_T = 0;
   }
 }

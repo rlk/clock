@@ -39,13 +39,13 @@ static void change(struct tm* tm, int e, int d) {
 }
 
 // Get the current time to struct tm.
-static void get_time(struct timeval* tv, struct tm* tm) {
+static void get_all(struct timeval* tv, struct tm* tm) {
   gettimeofday(tv, NULL);
   localtime_r(&tv->tv_sec, tm);
 }
 
 // Set the current time from struct tm.
-static void set_time(struct timeval* tv, struct tm* tm) {
+static void set_all(struct timeval* tv, struct tm* tm) {
   tv->tv_sec = mktime(tm);
   settimeofday(tv, NULL);
 }
@@ -60,10 +60,17 @@ void set_init() {
   tzset();
 }
 
+void set_time(time_t t) {
+  struct timeval tv;
+  gettimeofday(&tv, NULL);
+  tv.tv_sec = t;
+  settimeofday(&tv, NULL);
+}
+
 void set_add(int e, int d) {
   struct timeval tv;
   struct tm      tm;
-  get_time(&tv, &tm);
+  get_all(&tv, &tm);
   change(&tm, e, d);
-  set_time(&tv, &tm);
+  set_all(&tv, &tm);
 }

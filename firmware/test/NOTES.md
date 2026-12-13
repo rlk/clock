@@ -17,6 +17,12 @@ Or UTC:
 
     date -u -r 1793466000
 
+## Serial commands
+
+    stty -f /dev/cu.usbmodem101 115200 raw -echo -crtscts -ixon -ixoff -hupcl
+    date +%s > /dev/cu.usbmodem101
+
+
 ## Sunrise & Sunset in Oak Park
 
 ### UTC

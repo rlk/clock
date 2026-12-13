@@ -107,6 +107,38 @@ void pio_put() {
 
 //------------------------------------------------------------------------------
 
+#define CHARMAX 32
+
+static int  charc = 0;
+static char charv[CHARMAX];
+
+static void charin() {
+  int c;
+
+  while ((c = stdio_getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
+    switch (c) {
+      case 5:
+        printf("https://github.com/rlk/clock\n");
+        break;
+      case 10:
+      case 13:
+        charv[charc] = 0;
+        charc        = 0;
+        set_time((time_t) atoi(charv));
+        stdio_putchar('\n');
+        break;
+      default:
+        if (c && charc < CHARMAX) {
+          charv[charc++] = (char) c;
+          charv[charc]   = 0;
+          stdio_putchar(c);
+        }
+    }
+  }
+}
+
+//------------------------------------------------------------------------------
+
 static const int encoder[4][4] = {
     {+0, +1, -1, +0},
     {-1, +0, +0, +1},
@@ -406,6 +438,8 @@ static void work_entry() {
 
 int main() {
   stdio_init_all();
+  stdio_set_chars_available_callback(charin, NULL);
+
   set_init();
   critical_section_init(&critical_section);
 
