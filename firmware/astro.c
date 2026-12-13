@@ -199,44 +199,47 @@ void sunall(solution *S, double T, double p, double L, double phi) {
 
 //------------------------------------------------------------------------------
 
+#define SEASON_PREC 1e-9
+#define HORIZON_PREC 1e-7
+
 // Returns 0 when T is a March equinox.
 double mar(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, 1e-9);
+  sunecl(&S, T, SEASON_PREC);
   return signedrad(S.lambda);
 }
 
 // Returns 0 when T is a June solstice.
 double jun(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, 1e-9);
+  sunecl(&S, T, SEASON_PREC);
   return signedrad(S.lambda - M_PI / 2.0);
 }
 
 // Returns 0 when T is a September equinox.
 double sep(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, 1e-9);
+  sunecl(&S, T, SEASON_PREC);
   return signedrad(S.lambda - M_PI);
 }
 
 // Returns 0 when T is a December solstice.
 double dec(double T, const double* unused) {
   solution S;
-  sunecl(&S, T, 1e-9);
+  sunecl(&S, T, SEASON_PREC);
   return signedrad(S.lambda - 3.0 * M_PI / 2.0);
 }
 
 // Apparent altitude returns 0 when T is a local sunrise or sunset.
 double alt(double T, const double* location) {
   solution S;
-  sunall(&S, T, 1e-7, location[0], location[1]);
+  sunall(&S, T, HORIZON_PREC, location[0], location[1]);
   return S.h - SUN_STD_ALT;
 }
 
 // Local hour angle returns 0 when T is solar noon.
 double ang(double T, const double* location) {
   solution S;
-  sunall(&S, T, 1e-7, location[0], location[1]);
+  sunall(&S, T, HORIZON_PREC, location[0], location[1]);
   return signedrad(S.H);
 }

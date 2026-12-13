@@ -186,10 +186,10 @@ static void test_table26e() {
 }
 
 static void test_clk_work_horizons() {
-  const char* set30  = " Sunset OCT 3O 2O26 17 47 43    ";
-  const char* rise31 = "Sunrise OCT 31 2O26 O7 22 29    ";
-  const char* set31  = " Sunset OCT 31 2O26 17 46 26    ";
-  const char* rise01 = "Sunrise NOV O1 2O26 O6 23 42    ";
+  const char* set30  = " Sunset OCT 3O 2O26 17 47 43 CDT";
+  const char* rise31 = "Sunrise OCT 31 2O26 O7 22 29 CDT";
+  const char* set31  = " Sunset OCT 31 2O26 17 46 26 CDT";
+  const char* rise01 = "Sunrise NOV O1 2O26 O6 23 42 CST";
 
   struct test {
     time_t      time;
@@ -215,7 +215,9 @@ static void test_clk_work_horizons() {
   for (int i = 0; i < n; i++) {
     clk_init(0, 0, 0);
     clk_time(test[i].time);
-    clk_work();
+
+    assert(clk_work() == false);
+
     clk_main(buf);
 
     char p[COLS + 1];
@@ -237,17 +239,17 @@ static void test_clk_work_seasons() {
   };
   const struct test test[] = {
       {-1028962800,                         // Sun May 24 12:00:00 CDT 1937
-       "SAT MAR 2O 1937 18 4S 3O CST    ",  //
-       "MON JUN 21 1937 14 12 26 CST    "},
+       "Equinox MAR 2O 1937 18 4S 3O CST",  //
+       "Solstce JUN 21 1937 14 12 26 CST"},
       {-15058800,                           // Thu Jul 10 12:00:00 CDT 1969
-       "SAT JUN 21 1969 O7 SS 44 CST    ",  //
-       "MON SEP 22 1969 23 O7 3S CST    "},
+       "Solstce JUN 21 1969 O7 SS 44 CST",  //
+       "Equinox SEP 22 1969 23 O7 3S CST"},
       {+1414774800,                         // Fri Oct 31 12:00:00 CDT 2014
-       "MON SEP 22 2O14 21 3O 11 CDT    ",  //
-       "SUN DEC 21 2O14 17 O4 O8 CST    "},
+       "Equinox SEP 22 2O14 21 3O 11 CDT",  //
+       "Solstce DEC 21 2O14 17 O4 O8 CST"},
       {+220644000,                          // Tue Dec 28 12:00:00 CST 1976
-       "TUE DEC 21 1976 11 3S S6 CST    ",  //
-       "SUN MAR 2O 1977 12 43 OS CDT    "},
+       "Solstce DEC 21 1976 11 3S S6 CST",  //
+       "Equinox MAR 2O 1977 12 43 OS CDT"},
   };
   const int n = sizeof(test) / sizeof(struct test);
 
@@ -259,7 +261,11 @@ static void test_clk_work_seasons() {
   for (int i = 0; i < n; i++) {
     clk_init(0, 0, 0);
     clk_time(test[i].time);
-    clk_work();
+
+    assert(clk_work() == false);
+    assert(clk_work() == false);
+    assert(clk_work() == false);
+
     clk_main(buf);
 
     char p[COLS + 1];

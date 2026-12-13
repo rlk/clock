@@ -68,13 +68,20 @@ Or UTC:
     MON SEP 22 2O14 21 3O 11 CDT
     MON SEP 22 2O14 21 3O 11 EQUINOX
 
-    MON  MONDAY
-    TUE TUESDAY
-    WED WEDNESD
-    THU  THURSD
-    FRI  FRIDAY
-    SAT  SATURD
-    SUN  SUNDAY
+    MON  Monday
+    TUE Tuesday
+    WED Wednesd
+    THU  Thursd
+    FRI  Friday
+    SAT  Saturd
+    SUN  Sunday
+
+    SUNR
+    SUNS
+    SOLS
+    EQUI
+    PERI
+    APHE
 
     SUNRISE
      SUNSET

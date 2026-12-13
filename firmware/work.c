@@ -28,6 +28,7 @@ static bool (*yield)() = never;
 
 // These values are shared between the MAIN and WORK threads.
 
+static bool   m_working     = false;
 static time_t m_current      = 0;
 static time_t m_transit      = 0;
 static time_t m_next_horizon = 0;
@@ -64,10 +65,15 @@ time_t totime(double T) {
 // Returns true if two Julian millenia differ by more than the limit.
 bool toofar(double A, double B) {
   return fabs((B - A) * 86400.0 * 365250.0) > 0.25;
-  // return fabs((B - A) * 86400.0 * 365250.0) > 1.0;
 }
 
 //------------------------------------------------------------------------------
+
+static void set_working(bool b) {
+  enter();
+  m_working = b;
+  leave();
+}
 
 static void set_current(time_t t) {
   enter();
@@ -75,7 +81,15 @@ static void set_current(time_t t) {
   leave();
 }
 
-static time_t get_current() {
+bool clk_working() {
+  bool b;
+  enter();
+  b = m_working;
+  leave();
+  return b;
+}
+
+time_t clk_current() {
   time_t t;
   enter();
   t = m_current;
@@ -277,20 +291,17 @@ static bool op_season(double T) {
 
 // Refresh all values. Return true if yield interrupts any calculation.
 bool go() {
-  const double T = fromtime(get_current());
+  const double T = fromtime(clk_current());
 
-  if (last_T != T) {
-    if (T < prev_transit_T || next_transit_T <= T) {
-      if (op_transit(T)) return true;
-    }
-    if (T < prev_horizon_T || next_horizon_T <= T) {
-      if (op_altitude(T)) return true;
-      if (op_horizon(T)) return true;
-    }
-    // if (T < prev_season_T || next_season_T <= T) {
-    //   if (op_season(T)) return true;
-    // }
-    last_T = T;
+  if (T < prev_transit_T || next_transit_T <= T) {
+    if (op_transit(T)) return true;
+  }
+  if (T < prev_horizon_T || next_horizon_T <= T) {
+    if (op_altitude(T)) return true;
+    if (op_horizon(T)) return true;
+  }
+  if (T < prev_season_T || next_season_T <= T) {
+    if (op_season(T)) return true;
   }
 
   return false;
@@ -336,7 +347,7 @@ static void display_ext(unit buf[ROWS][COLS]) {
 }
 
 static void display_now(unit buf[ROWS][COLS]) {
-  unittime(buf[1], get_current(), s_empty);
+  unittime(buf[1], clk_current(), s_empty);
 }
 
 static void display_set(unit buf[ROWS][COLS]) {
@@ -345,7 +356,7 @@ static void display_set(unit buf[ROWS][COLS]) {
   display_now(buf);
 
   for (int c = 0; c < COLS; c++) {
-    buf[1][c].intensity = 0;
+    buf[1][c].intensity = 1;
   }
   unititem(buf[1], select_item, 15);
 }
@@ -376,7 +387,10 @@ void clk_time(time_t t) {
 }
 
 bool clk_work() {
-  return go();
+  set_working(true);
+  bool yielded = go();
+  set_working(false);
+  return yielded;
 }
 
 void clk_main(unit buf[ROWS][COLS]) {

@@ -13,6 +13,9 @@ double fromtime(time_t t);
 time_t totime(double T);
 bool   toofar(double A, double B);
 
+bool   clk_working();
+time_t clk_current();
+
 void clk_init(void (*)(), void (*)(), bool (*)());
 void clk_time(time_t time);
 bool clk_work();

@@ -14,10 +14,10 @@ static const char* daystr[7] = {
     " Sunday",  //
     " Monday",  //
     "Tuesday",  //
-    " Wednes",  //
-    "  Thurs",  //
+    "Wednesd",  //
+    " Thursd",  //
     " Friday",  //
-    "  Satur",  //
+    " Saturd",  //
 
 };
 

@@ -80,7 +80,7 @@ static bool selb;
 static bool adja;
 static bool adjb;
 
-static int  intensity = 3;
+static int intensity = 3;
 
 static void update();
 
@@ -245,11 +245,16 @@ static time_t previous = 0;
 static bool main_tick(repeating_timer_t* timer) {
   const time_t current = time(NULL);
 
+  // Set the current time but do not interrupt a running calculation.
   if (previous != current) {
-    clk_time(current);
+    if (clk_working()) {
+      clk_time(current);
+    } else {
+      update();
+    }
     previous = current;
-    update();
   }
+
   clk_main(buffer);
 
   for (int d = 0; d < DEVICES; d++) {
@@ -309,8 +314,6 @@ static bool main_init() {
   selb = gpio_get(SELB_PIN);
   adja = gpio_get(ADJA_PIN);
   adjb = gpio_get(ADJB_PIN);
-
-  // switched(swch);
 
   select_state = (sela << 1) | selb;
   select_count = 0;
@@ -380,6 +383,8 @@ static bool yield() {
 }
 
 static void update() {
+  clk_time(time(NULL));
+
   if (multicore_fifo_wready()) {
     multicore_fifo_push_blocking(WORK_GO);
   }
