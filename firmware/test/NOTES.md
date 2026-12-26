@@ -19,9 +19,10 @@ Or UTC:
 
 ## Serial commands
 
+When connected connected to the Pico via USB:
+
     stty -f /dev/cu.usbmodem101 115200 raw -echo -crtscts -ixon -ixoff -hupcl
     date +%s > /dev/cu.usbmodem101
-
 
 ## Sunrise & Sunset in Oak Park
 
@@ -60,45 +61,28 @@ Or UTC:
 
 - The brackets must be cached because the calculations can't be trusted while in progress
 
-    00000000001111111111222222222233
-    01234567890123456789012345678901
-    SUNRISE SEP 22 2014 21 3O 11 CST
-        MON SEP 22 2014 21 3O 11 CDT
-     SUNSET SEP 22 2014 21 3O 11 CST
+        00000000001111111111222222222233
+        01234567890123456789012345678901
+        SUNRISE SEP 22 2014 21 3O 11 CST
+         MONDAY SEP 22 2014 21 3O 11 CDT
+         SUNSET SEP 22 2014 21 3O 11 CST
 
-    MON SEP 22 2O14 21 3O 11 SUNRISE
-    MON SEP 22 2O14 21 3O 11 CDT
-    MON SEP 22 2O14 21 3O 11 SUNSET
+        MON  Monday
+        TUE Tuesday
+        WED Wednesd
+        THU  Thursd
+        FRI  Friday
+        SAT  Saturd
+        SUN  Sunday
 
-    MON SEP 22 2O14 21 3O 11 SOLSTIC
-    MON SEP 22 2O14 21 3O 11 CDT
-    MON SEP 22 2O14 21 3O 11 EQUINOX
-
-    MON  Monday
-    TUE Tuesday
-    WED Wednesd
-    THU  Thursd
-    FRI  Friday
-    SAT  Saturd
-    SUN  Sunday
-
-    SUNR
-    SUNS
-    SOLS
-    EQUI
-    PERI
-    APHE
-
-    SUNRISE
-     SUNSET
-    SOLSTIC
-    EQUINOX
-    PERIHEL
-    APHELIO
-     RADIUS
-      EPOCH
-       NEXT
-       PREV
+        SUNRISE
+         SUNSET
+        SOLSTIC
+        EQUINOX
+        PERIHEL
+        APHELIO
+         RADIUS
+          EPOCH
 
 Could use Adjust to select
     - a label option (day versus label)
